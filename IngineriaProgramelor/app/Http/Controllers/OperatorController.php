@@ -18,7 +18,7 @@ class OperatorController extends Controller
             ->orderBy('denumire')
             ->get();
 
-        return view('operator', [
+        return view('operator.operator', [
             'echipamente' => $echipamente,
         ]);
     }
