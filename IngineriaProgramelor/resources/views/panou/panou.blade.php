@@ -9,8 +9,10 @@
     <title>Pagina principală · M.E.S.H.</title>
 
     <link rel="stylesheet" href="{{ asset('css/panou.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
     <script src="{{ asset('js/comun.js') }}" defer></script>
-    <script src="{{ asset('js/panou.js') }}" defer></script>
+    <script src="{{ asset('js/panou.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
   </head>
 
   <body>
@@ -37,7 +39,8 @@
         </span>
       </a>
 
-      <div class="topbar-actions">
+      <!-- Elementele de mai jos rămân ascunse: deconectarea se face din meniul din stânga sus. -->
+      <div hidden>
         <p class="who" id="who" hidden></p>
 
         <button class="logout" id="logout" type="button">Deconectare</button>
@@ -45,44 +48,8 @@
     </header>
 
     <main class="content">
-      <section class="card" aria-labelledby="welcome-title">
-        <h1 id="welcome-title">Bun venit!</h1>
-
-        <p class="subtitle">Ești autentificat în aplicație.</p>
-
-        <dl class="details">
-          <div>
-            <dt>Nume</dt>
-            <dd id="user-name">—</dd>
-          </div>
-
-          <div>
-            <dt>Adresă de e-mail</dt>
-            <dd id="user-email">—</dd>
-          </div>
-
-          <div>
-            <dt>Rol</dt>
-            <dd id="user-role">—</dd>
-          </div>
-
-          <div>
-            <dt>Departament</dt>
-            <dd id="user-department">—</dd>
-          </div>
-        </dl>
-
-        <div class="actions">
-          <a class="button" href="{{ route('schimbare-parola') }}">
-            Schimbă parola
-          </a>
-        </div>
-
-        <p class="feedback" role="status" aria-live="polite" hidden></p>
-      </section>
-
       <section class="card" aria-labelledby="modules-title">
-        <h2 id="modules-title">Modulele tale</h2>
+        <h1 id="modules-title">Modulele tale</h1>
 
         <p class="section-note">
           Ce poți face în aplicație, potrivit rolului și departamentului tău.
@@ -93,12 +60,13 @@
         <p class="empty" id="no-modules" hidden>
           Rolul tău nu are încă module în aplicație.
         </p>
+
+        <p class="feedback" role="status" aria-live="polite" hidden></p>
       </section>
 
       <noscript>
         <p class="feedback">
-          Activează JavaScript pentru a vedea datele contului și pentru
-          deconectare.
+          Activează JavaScript pentru a vedea modulele și pentru deconectare.
         </p>
       </noscript>
     </main>
