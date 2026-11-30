@@ -1,7 +1,7 @@
 @php
     $utilizator = auth()->user();
 
-    // Extrage automat lista unică de hale din tabela echipament, dacă nu este trimisă separat din controller
+    // Extrage lista unică și sortată de hale din tabela echipament
     $listaHale = $hale ?? collect($echipamente ?? [])
         ->pluck('hala')
         ->filter()
@@ -15,7 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Operator · M.E.S.H.</title>
+    <title>Raportare defecțiune · M.E.S.H.</title>
 
     <link rel="stylesheet" href="{{ asset('css/operator.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
@@ -44,8 +44,8 @@
     <main class="continut">
         <section class="titlu-pagina">
             <div>
-                <h1>Raportare operator</h1>
-                <p>Completează datele echipamentului și stației pentru a înregistra o raportare în hală.</p>
+                <h1>Raportare defecțiune</h1>
+                <p>Completează datele echipamentului și stației pentru a înregistra o sesizare în hală.</p>
             </div>
         </section>
 
@@ -53,37 +53,27 @@
             <form id="form-raportare" method="POST" action="{{ route('operator-raporteaza') }}">
                 @csrf
 
-                <!-- Date completate automat -->
+                <!-- Date preluate automat din contul autentificat -->
                 <fieldset class="bloc-campuri">
                     <legend id="titlu-formular">Date operator și moment raportare (completate automat)</legend>
 
-                    <div class="grila patru">
+                    <div class="grila trei">
                         <label class="camp">ID utilizator
                             <input
                                 type="text"
                                 id="id-utilizator"
-                                name="utilizator_id"
-                                value="{{ old('utilizator_id', $utilizator->id ?? '') }}"
+                                name="id_operator"
+                                value="{{ $utilizator->id_utilizator ?? '' }}"
                                 readonly
                                 required>
                         </label>
 
-                        <label class="camp">Nume
+                        <label class="camp">Nume complet
                             <input
                                 type="text"
                                 id="nume-operator"
-                                name="nume"
-                                value="{{ old('nume', $utilizator->nume ?? '') }}"
-                                readonly
-                                required>
-                        </label>
-
-                        <label class="camp">Prenume
-                            <input
-                                type="text"
-                                id="prenume-operator"
-                                name="prenume"
-                                value="{{ old('prenume', $utilizator->prenume ?? '') }}"
+                                name="nume_complet"
+                                value="{{ $utilizator->nume_complet ?? '' }}"
                                 readonly
                                 required>
                         </label>
@@ -116,17 +106,14 @@
                         </label>
 
                         <label class="camp">Echipament
-                            <select id="select-echipament" name="echipament_id" required>
+                            <select id="select-echipament" name="id_echipament" required>
                                 <option value="">Selectează echipamentul…</option>
                                 @foreach ($echipamente ?? [] as $echipament)
-                                    @php
-                                        $numeEchipament = $echipament->denumire ?? $echipament->nume ?? $echipament->cod ?? ('Echipament #' . $echipament->id);
-                                    @endphp
                                     <option
-                                        value="{{ $echipament->id }}"
+                                        value="{{ $echipament->id_echipament }}"
                                         data-hala="{{ $echipament->hala ?? '' }}"
-                                        @selected((string) old('echipament_id') === (string) $echipament->id)>
-                                        {{ $numeEchipament }}@if(!empty($echipament->cod) && $numeEchipament !== $echipament->cod) ({{ $echipament->cod }})@endif
+                                        @selected((string) old('id_echipament') === (string) $echipament->id_echipament)>
+                                        {{ $echipament->denumire }}
                                     </option>
                                 @endforeach
                             </select>
