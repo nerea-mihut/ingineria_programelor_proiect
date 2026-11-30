@@ -5,6 +5,7 @@ use App\Http\Controllers\AdministrareConturiController;
 use App\Http\Controllers\AutentificareController;
 use App\Http\Controllers\ContController;
 use App\Http\Controllers\HartaController;
+use App\Http\Controllers\InventarController;
 use App\Http\Controllers\PanouController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,17 @@ Route::middleware(['autentificat', 'rol:administrator_general'])->group(function
 Route::middleware(['autentificat', 'rol:monitor'])->group(function () {
     Route::get('/harta', [HartaController::class, 'afiseaza'])->name('harta');
     Route::get('/harta-date', [HartaController::class, 'date'])->name('harta-date');
+});
+
+
+// ----- Inventar: administratorul de departament Mentenanta (si administratorul general) -----
+Route::middleware(['autentificat', 'rol:administrator_departament,departament=Mentenanță'])->group(function () {
+    Route::get('/inventar', [InventarController::class, 'afiseaza'])->name('inventar');
+    Route::get('/inventar-date', [InventarController::class, 'date'])->name('inventar-date');
+    Route::post('/inventar-adauga', [InventarController::class, 'adauga'])->name('inventar-adauga');
+    Route::post('/inventar-actualizeaza', [InventarController::class, 'actualizeaza'])->name('inventar-actualizeaza');
+    Route::post('/inventar-arhiveaza', [InventarController::class, 'arhiveaza'])->name('inventar-arhiveaza');
+    Route::post('/inventar-stoc', [InventarController::class, 'ajusteazaStoc'])->name('inventar-stoc');
 });
 
 

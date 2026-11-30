@@ -5,19 +5,27 @@ const hala = document.getElementById("hala");
 const indicator = document.getElementById("stare-conexiune");
 const INTERVAL_MS = 5000;
 const ESECURI_PANA_LA_NECUNOSCUT = 3;
+const STARI = ["necunoscut", "verde", "galben", "rosu"];
 
 let ruleaza = false;
 let esecuri = 0;
 
-function seteazaStare(element, stare) {
-    element.className = "utilaj stare-" + stare;
+function seteazaStare(element, stare, inAsteptare) {
+    STARI.forEach((s) => element.classList.toggle("stare-" + s, s === stare));
+    element.classList.toggle("in-asteptare", inAsteptare);
 }
 
 function aplica(date) {
-    const primite = new Map(date.utilaje.map((u) => [u.cod, u.stare]));
+    const primite = new Map(date.utilaje.map((u) => [u.cod, u]));
 
     hala.querySelectorAll(".utilaj").forEach((element) => {
-        seteazaStare(element, primite.get(element.dataset.cod) ?? "necunoscut");
+        const utilaj = primite.get(element.dataset.cod);
+
+        seteazaStare(
+            element,
+            utilaj ? utilaj.stare : "necunoscut",
+            utilaj ? utilaj.in_asteptare === true : false,
+        );
     });
 
     esecuri = 0;
@@ -31,7 +39,9 @@ function marcheazaEroare() {
     indicator.textContent = "Conexiune pierdută, se reîncearcă…";
 
     if (esecuri >= ESECURI_PANA_LA_NECUNOSCUT) {
-        hala.querySelectorAll(".utilaj").forEach((element) => seteazaStare(element, "necunoscut"));
+        hala.querySelectorAll(".utilaj").forEach((element) =>
+            seteazaStare(element, "necunoscut", false),
+        );
     }
 }
 
@@ -49,7 +59,11 @@ async function actualizeaza() {
             credentials: "same-origin",
         });
 
-        if (raspuns.redirected || raspuns.status === 401 || raspuns.status === 403) {
+        if (
+            raspuns.redirected ||
+            raspuns.status === 401 ||
+            raspuns.status === 403
+        ) {
             window.location.href = "/login";
             return;
         }

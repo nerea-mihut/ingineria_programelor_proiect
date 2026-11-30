@@ -44,26 +44,14 @@ $moduleMecanic = [
 
 $moduleAdministratorMentenanta = [
     [
-        'titlu' => 'Catalog de articole',
-        'descriere' => 'Adaugi, modifici și arhivezi articole.',
-        'ruta' => null,
+        'titlu' => 'Inventar',
+        'descriere' => 'Vezi piesele, adaugi piese noi și ajustezi stocurile.',
+        'ruta' => 'inventar',
         'departament' => 'Mentenanță',
     ],
     [
-        'titlu' => 'Stocuri și mișcări',
-        'descriere' => 'Înregistrezi recepții, corecții și eliminări.',
-        'ruta' => null,
-        'departament' => 'Mentenanță',
-    ],
-    [
-        'titlu' => 'Priorități echipamente',
-        'descriere' => 'Stabilești prioritatea fiecărui echipament.',
-        'ruta' => null,
-        'departament' => 'Mentenanță',
-    ],
-    [
-        'titlu' => 'Rapoarte de inventar',
-        'descriere' => 'Generezi și filtrezi rapoarte despre stoc.',
+        'titlu' => 'Echipamente raportate',
+        'descriere' => 'Vezi sesizările și echipamentele oprite.',
         'ruta' => null,
         'departament' => 'Mentenanță',
     ],
@@ -102,6 +90,7 @@ return [
             'pagina_start' => 'panou',
             'module' => $moduleAdministratorMentenanta,
         ],
+
         // Administratorul general are acces la toate modulele.
         'administrator_general' => [
             'eticheta' => 'Administrator general',
@@ -114,6 +103,7 @@ return [
                 $moduleOperator
             ),
         ],
+
         // Contul de pe monitorul din hala: vede doar harta.
         'monitor' => [
             'eticheta' => 'Monitor hală',
