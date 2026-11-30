@@ -11,7 +11,7 @@ class OperatorController extends Controller
     /**
      * Afișează formularul operatorului cu echipamentele din baza de date.
      */
-    public function index()
+    public function afiseaza()
     {
         $echipamente = Echipament::orderBy('hala')
             ->orderBy('denumire') // înlocuiește cu 'nume' sau 'cod' dacă coloana are alt nume
