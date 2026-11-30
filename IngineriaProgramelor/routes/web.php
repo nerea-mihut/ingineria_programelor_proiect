@@ -7,6 +7,7 @@ use App\Http\Controllers\ContController;
 use App\Http\Controllers\HartaController;
 use App\Http\Controllers\InventarController;
 use App\Http\Controllers\PanouController;
+use App\Http\Controllers\OperatorController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -74,7 +75,7 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
 
 
 // ----- Paginile colegilor -----
-// Exemplu pentru pagina operatorului CNC (se trece apoi numele rutei in config/roluri.php):
-// Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
-//     Route::get('/raportare-defectiune', [OperatorController::class, 'afiseaza'])->name('raportare-defectiune');
-// });
+Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
+    Route::get('/raportare-defectiune', [OperatorController::class, 'afiseaza'])->name('raportare-defectiune');
+    Route::post('/raportare-defectiune', [OperatorController::class, 'raporteaza'])->name('operator-raporteaza');
+});

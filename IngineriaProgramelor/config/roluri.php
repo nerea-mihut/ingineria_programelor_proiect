@@ -13,7 +13,7 @@ $moduleOperator = [
     [
         'titlu' => 'Raportare defecțiune',
         'descriere' => 'Semnalezi o problemă la echipamentul pe care lucrezi.',
-        'ruta' => null,
+        'ruta' => 'raportare-defectiune',
     ],
     [
         'titlu' => 'Opriri și reluări',
