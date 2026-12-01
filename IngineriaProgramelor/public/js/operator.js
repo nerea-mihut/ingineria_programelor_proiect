@@ -47,14 +47,6 @@ document.addEventListener('DOMContentLoaded', () => {
         btnTrimite.textContent = 'Se trimite…';
     });
 
-    // Reinițializează ora și lista de echipamente la apăsarea butonului Resetează
-    form.addEventListener('reset', () => {
-        setTimeout(() => {
-            seteazaDataOraCurenta();
-            filtreazaEchipamenteDupaHala();
-        }, 0);
-    });
-
     // Ascunde mesajul verde de confirmare după 4 secunde
     if (anunt && anunt.classList.contains('vizibil')) {
         setTimeout(() => anunt.classList.remove('vizibil'), 4000);
