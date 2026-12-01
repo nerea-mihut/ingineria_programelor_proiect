@@ -16,4 +16,9 @@ class Sesizare extends Model
         'descriere_problema',
         'raportata_la',
     ];
+
+    public function echipament(): BelongsTo
+    {
+        return $this->belongsTo(Echipament::class, 'id_echipament', 'id_echipament');
+    }
 }

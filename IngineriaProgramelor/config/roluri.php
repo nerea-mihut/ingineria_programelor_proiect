@@ -18,7 +18,7 @@ $moduleOperator = [
     [
         'titlu' => 'Opriri și reluări',
         'descriere' => 'Înregistrezi și consulți opririle și reluările producției.',
-        'ruta' => null,
+        'ruta' => 'opriri-reluari',
     ],
 ];
 
