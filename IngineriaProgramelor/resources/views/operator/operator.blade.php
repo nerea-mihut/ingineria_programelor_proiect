@@ -134,7 +134,7 @@
 
                 <!-- Câmp opțional pentru descrierea problemei -->
                 <label class="camp">
-                    Problemă raportată <span class="indiciu">(opțional)</span>
+                    Problemă raportată
                     <textarea
                         id="problema-raportata"
                         name="problema"
@@ -152,7 +152,6 @@
                 @endif
 
                 <footer class="form-subsol">
-                    <button type="reset" class="btn btn-secundar" id="btn-reseteaza">Resetează</button>
                     <button type="submit" class="btn btn-primar" id="btn-trimite">Trimite raportarea</button>
                 </footer>
             </form>
