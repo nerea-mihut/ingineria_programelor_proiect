@@ -37,7 +37,7 @@ $moduleMecanic = [
     [
         'titlu' => 'Consultare inventar',
         'descriere' => 'Cauți piese după cod sau denumire.',
-        'ruta' => null,
+        'ruta' => 'consultare-inventar',
     ],
 ];
 

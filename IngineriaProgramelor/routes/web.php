@@ -3,6 +3,7 @@
 
 use App\Http\Controllers\AdministrareConturiController;
 use App\Http\Controllers\AutentificareController;
+use App\Http\Controllers\ConsultareInventarController;
 use App\Http\Controllers\ContController;
 use App\Http\Controllers\HartaController;
 use App\Http\Controllers\InventarController;
@@ -71,6 +72,13 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
     Route::post('/inventar-actualizeaza', [InventarController::class, 'actualizeaza'])->name('inventar-actualizeaza');
     Route::post('/inventar-arhiveaza', [InventarController::class, 'arhiveaza'])->name('inventar-arhiveaza');
     Route::post('/inventar-stoc', [InventarController::class, 'ajusteazaStoc'])->name('inventar-stoc');
+});
+
+
+// ----- Consultare inventar: mecanic (si administratorul general) -----
+Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
+    Route::get('/consultare-inventar', [ConsultareInventarController::class, 'afiseaza'])->name('consultare-inventar');
+    Route::get('/consultare-inventar-date', [ConsultareInventarController::class, 'date'])->name('consultare-inventar-date');
 });
 
 
