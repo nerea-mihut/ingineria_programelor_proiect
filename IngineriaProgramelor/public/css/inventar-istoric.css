@@ -1,0 +1,321 @@
+/* ===== Istoric inventar: pagina mare, butoane sus, dimensiuni normale ===== */
+.butoane-titlu {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#dlg-istoric,
+#dlg-istoric * {
+    box-sizing: border-box;
+}
+
+#dlg-istoric.ecran-intreg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #1c1c1e;
+    color: #f4f4f5;
+    overflow: hidden;
+}
+#dlg-istoric.ecran-intreg[open] {
+    display: flex;
+    flex-direction: column;
+}
+#dlg-istoric::backdrop {
+    background: #000;
+}
+#dlg-istoric form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+}
+
+/* Butoanele de sus */
+#dlg-istoric .bara-istoric {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 20px;
+    background: #111;
+    border-bottom: 1px solid #ff7a00;
+    flex: 0 0 auto;
+}
+#dlg-istoric .btn-mare {
+    min-height: 42px;
+    padding: 0 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: inherit;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #3a3a3e;
+    color: #fff;
+}
+#dlg-istoric .btn-mare:hover {
+    filter: brightness(1.12);
+}
+#dlg-istoric .btn-mare:disabled {
+    opacity: 0.35;
+    cursor: default;
+    filter: none;
+}
+#dlg-istoric .btn-raport {
+    background: #ff7a00;
+    color: #111;
+    margin-left: auto;
+}
+#dlg-istoric .btn-filtre {
+    background: transparent;
+    border-color: #ff7a00;
+    color: #ffb36b;
+}
+#dlg-istoric .btn-mare:focus-visible,
+#dlg-istoric .chip:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+#dlg-istoric .corp-istoric-ecran {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px 14px;
+    gap: 12px;
+}
+#dlg-istoric .titlu-istoric {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+/* Perioade rapide */
+#dlg-istoric .perioade {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#dlg-istoric .chip {
+    min-height: 36px;
+    padding: 0 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: 999px;
+    cursor: pointer;
+    background: #2a2a2d;
+    color: #f4f4f5;
+    border: 1px solid #4a4a4f;
+}
+#dlg-istoric .chip.activ {
+    background: #ff7a00;
+    color: #111;
+    border-color: #ff7a00;
+}
+
+/* Filtre (ascunse implicit) */
+#dlg-istoric .filtre-istoric {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+#dlg-istoric .filtre-istoric[hidden] {
+    display: none;
+}
+#dlg-istoric .camp {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #d4d4d8;
+}
+#dlg-istoric .camp input,
+#dlg-istoric .camp select {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    background: #2a2a2d;
+    color: #fff;
+    border: 1px solid #4a4a4f;
+    border-radius: 8px;
+}
+
+#dlg-istoric .sumar-istoric {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #ffb36b;
+    font-weight: 600;
+}
+#dlg-istoric .mesaj-form {
+    margin: 0;
+}
+
+/* Tabel */
+#dlg-istoric .istoric-cadru {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid #3a3a3e;
+    border-radius: 10px;
+    background: #232326;
+}
+#dlg-istoric .tabel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+#dlg-istoric .tabel th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    padding: 10px 12px;
+    background: #111;
+    color: #ffb36b;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+#dlg-istoric .tabel td {
+    padding: 10px 12px;
+    color: #f4f4f5;
+    background: transparent;
+    border-bottom: 1px solid #333338;
+    vertical-align: middle;
+}
+#dlg-istoric .tabel tr:hover td {
+    background: #2a2a2e;
+}
+#dlg-istoric .tabel tr.arhivat td {
+    color: #b5b5bb;
+}
+#dlg-istoric .tabel .cod {
+    font-weight: 700;
+    white-space: nowrap;
+}
+#dlg-istoric .tabel td.nr {
+    text-align: right;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+#dlg-istoric .nr.plus {
+    color: #6fdc8c;
+}
+#dlg-istoric .nr.minus {
+    color: #ff7b7b;
+}
+#dlg-istoric .mic-arhivat {
+    color: #9a9aa0;
+    font-weight: 500;
+}
+#dlg-istoric .gol {
+    padding: 24px;
+    text-align: center;
+    color: #b5b5bb;
+}
+#dlg-istoric .eticheta {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+#dlg-istoric .eticheta.tip-eliminare {
+    background: #c62828;
+    color: #fff;
+}
+#dlg-istoric .eticheta.tip-receptie,
+#dlg-istoric .eticheta.tip-reintroducere {
+    background: #2e7d32;
+    color: #fff;
+}
+#dlg-istoric .eticheta.tip-eliberare,
+#dlg-istoric .eticheta.tip-corectie {
+    background: #ef6c00;
+    color: #fff;
+}
+
+/* Paginare */
+#dlg-istoric .paginare {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+#dlg-istoric .paginare .btn-mare {
+    min-width: 140px;
+}
+
+/* Ecran mic: fiecare miscare devine un card */
+@media (max-width: 860px) {
+    #dlg-istoric .filtre-istoric {
+        grid-template-columns: 1fr 1fr;
+    }
+    #dlg-istoric .tabel,
+    #dlg-istoric .tabel tbody,
+    #dlg-istoric .tabel tr,
+    #dlg-istoric .tabel td {
+        display: block;
+        width: 100%;
+    }
+    #dlg-istoric .tabel thead {
+        display: none;
+    }
+    #dlg-istoric .tabel tr {
+        padding: 8px 12px;
+        border-bottom: 3px solid #111;
+    }
+    #dlg-istoric .tabel td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        border: 0;
+        text-align: right;
+    }
+    #dlg-istoric .tabel td::before {
+        content: attr(data-label);
+        color: #9a9aa0;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: left;
+        flex: 0 0 auto;
+    }
+}
+@media (max-width: 520px) {
+    #dlg-istoric .bara-istoric {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+    }
+    #dlg-istoric .btn-raport {
+        margin-left: 0;
+        order: -1;
+        flex: 1 1 100%;
+    }
+    #dlg-istoric .btn-inapoi,
+    #dlg-istoric .btn-filtre {
+        flex: 1 1 0;
+    }
+    #dlg-istoric .filtre-istoric {
+        grid-template-columns: 1fr;
+    }
+    #dlg-istoric .corp-istoric-ecran {
+        padding: 12px;
+    }
+}

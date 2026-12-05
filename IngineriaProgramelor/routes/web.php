@@ -1,6 +1,5 @@
 <?php
 
-
 use App\Http\Controllers\AdministrareConturiController;
 use App\Http\Controllers\AutentificareController;
 use App\Http\Controllers\ContController;
@@ -9,13 +8,10 @@ use App\Http\Controllers\InventarController;
 use App\Http\Controllers\PanouController;
 use Illuminate\Support\Facades\Route;
 
-
 // Rutele aplicatiei M.E.S.H.
 // O pagina noua se adauga aici, cu controllerul ei.
 
-
 Route::get('/', fn () => redirect()->route('login'));
-
 
 // ----- Pagini publice -----
 Route::get('/login', [AutentificareController::class, 'afiseazaLogin'])->name('login');
@@ -23,14 +19,12 @@ Route::get('/creare-cont', [ContController::class, 'afiseazaCreareCont'])->name(
 Route::get('/recuperare-parola', [ContController::class, 'afiseazaRecuperareParola'])->name('recuperare-parola');
 Route::get('/parola-noua', [ContController::class, 'afiseazaParolaNoua'])->name('parola-noua');
 
-
 // ----- Operatii publice, apelate din JavaScript -----
 Route::post('/autentificare', [AutentificareController::class, 'autentifica'])->name('autentificare');
 Route::post('/creare-cont', [ContController::class, 'solicitaCont']);
 Route::post('/recuperare-parola', [ContController::class, 'solicitaResetare']);
 Route::get('/verificare-link', [ContController::class, 'verificaLink'])->name('verificare-link');
 Route::post('/parola-noua', [ContController::class, 'seteazaParolaNoua']);
-
 
 // ----- Dupa autentificare, pentru orice rol -----
 Route::middleware('autentificat')->group(function () {
@@ -40,7 +34,6 @@ Route::middleware('autentificat')->group(function () {
     Route::get('/schimbare-parola', [ContController::class, 'afiseazaSchimbareParola'])->name('schimbare-parola');
     Route::post('/schimbare-parola', [ContController::class, 'schimbaParola']);
 });
-
 
 // ----- Doar pentru administratorul general -----
 Route::middleware(['autentificat', 'rol:administrator_general'])->group(function () {
@@ -54,13 +47,11 @@ Route::middleware(['autentificat', 'rol:administrator_general'])->group(function
     Route::post('/respingere-cerere-resetare', [AdministrareConturiController::class, 'respingeCerereResetare']);
 });
 
-
 // ----- Harta halei, pe monitor (rolul monitor; administratorul general are acces peste tot) -----
 Route::middleware(['autentificat', 'rol:monitor'])->group(function () {
     Route::get('/harta', [HartaController::class, 'afiseaza'])->name('harta');
     Route::get('/harta-date', [HartaController::class, 'date'])->name('harta-date');
 });
-
 
 // ----- Inventar: administratorul de departament Mentenanta (si administratorul general) -----
 Route::middleware(['autentificat', 'rol:administrator_departament,departament=Mentenanță'])->group(function () {
@@ -70,8 +61,11 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
     Route::post('/inventar-actualizeaza', [InventarController::class, 'actualizeaza'])->name('inventar-actualizeaza');
     Route::post('/inventar-arhiveaza', [InventarController::class, 'arhiveaza'])->name('inventar-arhiveaza');
     Route::post('/inventar-stoc', [InventarController::class, 'ajusteazaStoc'])->name('inventar-stoc');
-});
 
+    // NOU: istoric si raport inventar
+    Route::get('/inventar-istoric', [InventarController::class, 'istoric'])->name('inventar-istoric');
+    Route::get('/inventar-raport', [InventarController::class, 'raport'])->name('inventar-raport');
+});
 
 // ----- Paginile colegilor -----
 // Exemplu pentru pagina operatorului CNC (se trece apoi numele rutei in config/roluri.php):
