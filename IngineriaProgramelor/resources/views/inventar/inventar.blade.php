@@ -6,9 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Inventar · M.E.S.H.</title>
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <script src="{{ asset('js/inventar.js') }}?v=4" defer></script>
-    <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=1">
+    <script src="{{ asset('js/inventar.js') }}?v=6" defer></script>
 </head>
 <body
     data-date="{{ route('inventar-date', [], false) }}"
@@ -16,6 +15,8 @@
     data-actualizeaza="{{ route('inventar-actualizeaza', [], false) }}"
     data-arhiveaza="{{ route('inventar-arhiveaza', [], false) }}"
     data-stoc="{{ route('inventar-stoc', [], false) }}"
+    data-istoric="{{ route('inventar-istoric', [], false) }}"
+    data-raport="{{ route('inventar-raport', [], false) }}"
     data-login="{{ route('login', [], false) }}"
     data-deconectare="{{ route('deconectare', [], false) }}">
 
@@ -28,8 +29,14 @@
             </div>
         </div>
 
-        <!-- Deconectarea se face din meniul din stânga sus; butonul rămâne ascuns. -->
-        <button type="button" id="btn-deconectare" hidden>Deconectare</button>
+        <nav class="utilizator">
+            <a class="legatura" href="{{ route('panou', [], false) }}">← Panou</a>
+            <div class="date-cont">
+                <strong>{{ $utilizator['nume'] }}</strong>
+                <span>{{ $utilizator['rol'] }}</span>
+            </div>
+            <button type="button" class="btn btn-secundar" id="btn-deconectare">Deconectare</button>
+        </nav>
     </header>
 
     <main class="continut">
@@ -38,7 +45,10 @@
                 <h1>Inventar piese</h1>
                 <p>Vezi stocul, adaugi piese noi și ajustezi cantitățile. Fiecare modificare rămâne în istoric.</p>
             </div>
-            <button type="button" class="btn btn-primar" id="btn-adauga">+ Adaugă piesă</button>
+            <div class="butoane-titlu">
+                <button type="button" class="btn btn-secundar" id="btn-istoric">Istoric și raport</button>
+                <button type="button" class="btn btn-primar" id="btn-adauga">+ Adaugă piesă</button>
+            </div>
         </section>
 
         <section class="unelte">
@@ -197,6 +207,79 @@
                 <button type="button" class="btn btn-secundar" data-inchide>Închide</button>
                 <button type="submit" class="btn btn-primar">Salvează</button>
             </footer>
+        </form>
+    </dialog>
+
+    <!-- Istoric inventar + raport (ecran intreg, butoane mari) -->
+    <dialog id="dlg-istoric" class="ecran-intreg">
+        <form id="form-istoric">
+            <div class="bara-istoric">
+                <button type="button" class="btn-mare btn-inapoi" data-inchide>← Înapoi</button>
+                <button type="button" class="btn-mare btn-raport" id="btn-raport">⬇ Descarcă raport</button>
+                <button type="button" class="btn-mare btn-filtre" id="btn-filtre" aria-expanded="false" aria-controls="panou-filtre">Filtre ▾</button>
+            </div>
+
+            <div class="corp-istoric-ecran">
+                <h2 class="titlu-istoric">Istoric inventar</h2>
+
+                <div class="perioade" role="group" aria-label="Perioadă">
+                    <button type="button" class="chip activ" data-perioada="tot">Tot</button>
+                    <button type="button" class="chip" data-perioada="0">Azi</button>
+                    <button type="button" class="chip" data-perioada="6">7 zile</button>
+                    <button type="button" class="chip" data-perioada="29">30 zile</button>
+                </div>
+
+                <div class="filtre-istoric" id="panou-filtre" hidden>
+                    <label class="camp">De la
+                        <input name="de_la" type="date">
+                    </label>
+                    <label class="camp">Până la
+                        <input name="pana_la" type="date">
+                    </label>
+                    <label class="camp">Tip mișcare
+                        <select name="tip">
+                            <option value="">Toate</option>
+                            <option value="receptie">Recepție</option>
+                            <option value="eliberare">Eliberare</option>
+                            <option value="corectie">Corecție</option>
+                            <option value="eliminare">Eliminare</option>
+                            <option value="reintroducere">Reintroducere</option>
+                        </select>
+                    </label>
+                    <label class="camp">Cod sau denumire
+                        <input name="cautare" type="search" maxlength="100" autocomplete="off">
+                    </label>
+                </div>
+
+                <p class="sumar-istoric" id="sumar-istoric" role="status"></p>
+                <p class="mesaj-form" id="mesaj-istoric" role="alert" hidden></p>
+
+                <div class="istoric-cadru">
+                    <table class="tabel">
+                        <thead>
+                            <tr>
+                                <th>Data și ora</th>
+                                <th>Tip</th>
+                                <th>Cod</th>
+                                <th>Denumire</th>
+                                <th>Amplasare</th>
+                                <th>Stare</th>
+                                <th class="nr">Variație</th>
+                                <th>Motiv</th>
+                                <th>Utilizator</th>
+                                <th>Intervenție / echipament</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corp-istoric"></tbody>
+                    </table>
+                    <p class="gol" id="gol-istoric" hidden>Nicio mișcare pentru filtrele alese.</p>
+                </div>
+
+                <div class="paginare">
+                    <button type="button" class="btn-mare" id="istoric-inapoi">◀ Mai noi</button>
+                    <button type="button" class="btn-mare" id="istoric-inainte">Mai vechi ▶</button>
+                </div>
+            </div>
         </form>
     </dialog>
 

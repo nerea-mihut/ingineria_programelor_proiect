@@ -11,6 +11,8 @@ const rute = {
     actualizeaza: pagina.actualizeaza,
     arhiveaza: pagina.arhiveaza,
     stoc: pagina.stoc,
+    istoric: pagina.istoric,
+    raport: pagina.raport,
     login: pagina.login,
     deconectare: pagina.deconectare,
 };
@@ -27,12 +29,7 @@ const ETICHETE_PLURAL = {
     de_verificat: "De verificat",
 };
 
-const stare = {
-    articole: [],
-    stari: ["utilizabila", "defecta"],
-    filtru: "",
-    arhivate: false,
-};
+const stare = { articole: [], stari: ["utilizabila", "defecta"], filtru: "", arhivate: false };
 let articolCurent = null;
 let modEditare = false;
 let timerAnunt = null;
@@ -71,20 +68,14 @@ function el(eticheta, optiuni = {}, ...copii) {
             element.textContent = valoare;
         } else if (cheie.startsWith("on")) {
             element.addEventListener(cheie.slice(2), valoare);
-        } else if (
-            valoare !== null &&
-            valoare !== undefined &&
-            valoare !== false
-        ) {
+        } else if (valoare !== null && valoare !== undefined && valoare !== false) {
             element.setAttribute(cheie, valoare === true ? "" : valoare);
         }
     });
 
     copii.flat().forEach((copil) => {
         if (copil !== null && copil !== undefined) {
-            element.append(
-                copil.nodeType ? copil : document.createTextNode(String(copil)),
-            );
+            element.append(copil.nodeType ? copil : document.createTextNode(String(copil)));
         }
     });
 
@@ -92,10 +83,7 @@ function el(eticheta, optiuni = {}, ...copii) {
 }
 
 function normalizeaza(text) {
-    return String(text)
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+    return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 function etichetaStare(valoare) {
@@ -139,11 +127,7 @@ async function cere(url, corp) {
 
     const raspuns = await fetch(url, optiuni);
 
-    if (
-        raspuns.redirected ||
-        raspuns.status === 401 ||
-        raspuns.status === 419
-    ) {
+    if (raspuns.redirected || raspuns.status === 401 || raspuns.status === 419) {
         window.location.href = rute.login;
         throw new Error("Sesiunea a expirat.");
     }
@@ -177,12 +161,8 @@ function populeazaStari() {
 
     selector.replaceChildren(
         ...stare.stari.map((valoare) =>
-            el("option", {
-                value: valoare,
-                text: etichetaStare(valoare),
-                selected: valoare === "utilizabila",
-            }),
-        ),
+            el("option", { value: valoare, text: etichetaStare(valoare), selected: valoare === "utilizabila" })
+        )
     );
 
     if (ales && stare.stari.includes(ales)) {
@@ -196,24 +176,16 @@ function populeazaStari() {
                     "label",
                     { clasa: "camp" },
                     etichetaPlural(valoare),
-                    el("input", {
-                        name: "cant_" + valoare,
-                        type: "number",
-                        min: "0",
-                        step: "1",
-                        placeholder: "0",
-                    }),
-                ),
-            ),
+                    el("input", { name: "cant_" + valoare, type: "number", min: "0", step: "1", placeholder: "0" })
+                )
+            )
         );
     }
 }
 
 // Sugestii pentru campul "Hala": halele deja folosite in baza de date.
 function populeazaHale(hale) {
-    document
-        .getElementById("lista-hale")
-        .replaceChildren(...hale.map((hala) => el("option", { value: hala })));
+    document.getElementById("lista-hale").replaceChildren(...hale.map((hala) => el("option", { value: hala })));
 }
 
 // ----- Tabel -----
@@ -243,10 +215,7 @@ function seIncadreaza(articol) {
 
     const cautat = normalizeaza(stare.filtru);
 
-    return (
-        normalizeaza(articol.cod).includes(cautat) ||
-        normalizeaza(articol.denumire).includes(cautat)
-    );
+    return normalizeaza(articol.cod).includes(cautat) || normalizeaza(articol.denumire).includes(cautat);
 }
 
 function etichetaPiesa(articol) {
@@ -267,7 +236,7 @@ function amplasare(articol) {
         ...new Set(
             articol.pozitii
                 .filter((p) => p.cantitate > 0)
-                .map((p) => p.hala + " · " + p.rotomat + " / " + p.raft),
+                .map((p) => p.hala + " · " + p.rotomat + " / " + p.raft)
         ),
     ];
 
@@ -292,55 +261,33 @@ function randArticol(articol) {
         el(
             "td",
             { clasa: "actiuni" },
-            el("button", {
-                type: "button",
-                clasa: "btn btn-mic",
-                text: "Stoc",
-                onclick: () => deschideStoc(articol.id),
-            }),
-            el("button", {
-                type: "button",
-                clasa: "btn btn-mic",
-                text: "Editează",
-                onclick: () => deschideEditare(articol.id),
-            }),
-        ),
+            el("button", { type: "button", clasa: "btn btn-mic", text: "Stoc", onclick: () => deschideStoc(articol.id) }),
+            el("button", { type: "button", clasa: "btn btn-mic", text: "Editează", onclick: () => deschideEditare(articol.id) })
+        )
     );
 }
 
 function deseneaza() {
     const vizibile = stare.articole.filter(seIncadreaza);
-    const scazute = vizibile.filter(
-        (a) => !a.arhivat && a.utilizabil <= a.prag_minim,
-    ).length;
+    const scazute = vizibile.filter((a) => !a.arhivat && a.utilizabil <= a.prag_minim).length;
 
     corpTabel.replaceChildren(...vizibile.map(randArticol));
 
     if (vizibile.length === 0) {
-        mesajGol.textContent =
-            stare.articole.length === 0
-                ? "Nu există piese în inventar. Adaugă prima piesă."
-                : "Nicio piesă nu corespunde căutării.";
+        mesajGol.textContent = stare.articole.length === 0
+            ? "Nu există piese în inventar. Adaugă prima piesă."
+            : "Nicio piesă nu corespunde căutării.";
         mesajGol.hidden = false;
     } else {
         mesajGol.hidden = true;
     }
 
-    sumar.textContent =
-        vizibile.length +
-        (vizibile.length === 1 ? " piesă" : " piese") +
-        " · " +
-        scazute +
-        " cu stoc scăzut";
+    sumar.textContent = vizibile.length + (vizibile.length === 1 ? " piesă" : " piese") + " · " + scazute + " cu stoc scăzut";
 }
 
 function populeazaCategorii() {
-    const categorii = [
-        ...new Set(stare.articole.map((a) => a.categorie)),
-    ].sort();
-    document
-        .getElementById("lista-categorii")
-        .replaceChildren(...categorii.map((c) => el("option", { value: c })));
+    const categorii = [...new Set(stare.articole.map((a) => a.categorie))].sort();
+    document.getElementById("lista-categorii").replaceChildren(...categorii.map((c) => el("option", { value: c })));
 }
 
 // ----- Adaugare / editare -----
@@ -393,10 +340,7 @@ function deschideEditare(id) {
 // Cantitatile din stocul initial, pe stari: { utilizabila: 8, defecta: 2, ... }
 function stocInitial() {
     return Object.fromEntries(
-        stare.stari.map((valoare) => [
-            valoare,
-            Number(formArticol.elements["cant_" + valoare].value || 0),
-        ]),
+        stare.stari.map((valoare) => [valoare, Number(formArticol.elements["cant_" + valoare].value || 0)])
     );
 }
 
@@ -416,10 +360,7 @@ formArticol.addEventListener("submit", async (eveniment) => {
 
     try {
         if (modEditare) {
-            await cere(rute.actualizeaza, {
-                ...baza,
-                id_articol: articolCurent.id,
-            });
+            await cere(rute.actualizeaza, { ...baza, id_articol: articolCurent.id });
         } else {
             await cere(rute.adauga, {
                 ...baza,
@@ -433,9 +374,7 @@ formArticol.addEventListener("submit", async (eveniment) => {
 
         dlgArticol.close();
         await incarca();
-        anunta(
-            modEditare ? "Piesa a fost actualizată." : "Piesa a fost adăugată.",
-        );
+        anunta(modEditare ? "Piesa a fost actualizată." : "Piesa a fost adăugată.");
     } catch (eroare) {
         mesajForm(mesajArticol, eroare.message, "eroare");
     } finally {
@@ -450,22 +389,12 @@ btnArhiveaza.addEventListener("click", async () => {
 
     const arhivare = !articolCurent.arhivat;
 
-    if (
-        arhivare &&
-        !window.confirm(
-            "Arhivezi piesa " +
-                articolCurent.cod +
-                "? Istoricul rămâne păstrat.",
-        )
-    ) {
+    if (arhivare && !window.confirm("Arhivezi piesa " + articolCurent.cod + "? Istoricul rămâne păstrat.")) {
         return;
     }
 
     try {
-        const raspuns = await cere(rute.arhiveaza, {
-            id_articol: articolCurent.id,
-            arhivat: arhivare,
-        });
+        const raspuns = await cere(rute.arhiveaza, { id_articol: articolCurent.id, arhivat: arhivare });
         dlgArticol.close();
         await incarca();
         anunta(raspuns.mesaj);
@@ -492,8 +421,7 @@ function deschideStoc(id) {
 }
 
 function deseneazaStoc() {
-    document.getElementById("titlu-stoc").textContent =
-        "Stoc · " + articolCurent.cod + " · " + articolCurent.denumire;
+    document.getElementById("titlu-stoc").textContent = "Stoc · " + articolCurent.cod + " · " + articolCurent.denumire;
 
     corpPozitii.replaceChildren(
         ...articolCurent.pozitii.map((pozitie) =>
@@ -504,9 +432,9 @@ function deseneazaStoc() {
                 el("td", { text: pozitie.rotomat }),
                 el("td", { text: pozitie.raft }),
                 el("td", { text: etichetaStare(pozitie.stare) }),
-                el("td", { clasa: "nr", text: pozitie.cantitate }),
-            ),
-        ),
+                el("td", { clasa: "nr", text: pozitie.cantitate })
+            )
+        )
     );
 
     golPozitii.hidden = articolCurent.pozitii.length > 0;
@@ -522,26 +450,13 @@ function actualizeazaOptiuni() {
         el("option", {
             value: pozitie.id_stoc,
             text:
-                pozitie.hala +
-                " · Rotomat " +
-                pozitie.rotomat +
-                " · Raft " +
-                pozitie.raft +
-                " · " +
-                etichetaStare(pozitie.stare) +
-                " (" +
-                pozitie.cantitate +
-                " buc.)",
-        }),
+                pozitie.hala + " · Rotomat " + pozitie.rotomat + " · Raft " + pozitie.raft + " · " +
+                etichetaStare(pozitie.stare) + " (" + pozitie.cantitate + " buc.)",
+        })
     );
 
     if (operatie === "receptie") {
-        optiuni.push(
-            el("option", {
-                value: "nou",
-                text: "+ Poziție nouă (completezi hala, rotomatul, raftul și starea)",
-            }),
-        );
+        optiuni.push(el("option", { value: "nou", text: "+ Poziție nouă (completezi hala, rotomatul, raftul și starea)" }));
     }
 
     selector.replaceChildren(...optiuni);
@@ -551,8 +466,7 @@ function actualizeazaOptiuni() {
     }
 
     blocNou.hidden = selector.value !== "nou";
-    indiciuMotiv.textContent =
-        operatie === "receptie" ? "(opțional la recepție)" : "(obligatoriu)";
+    indiciuMotiv.textContent = operatie === "receptie" ? "(opțional la recepție)" : "(obligatoriu)";
 }
 
 formStoc.elements.operatie.addEventListener("change", actualizeazaOptiuni);
@@ -572,8 +486,7 @@ formStoc.addEventListener("submit", async (eveniment) => {
     try {
         const raspuns = await cere(rute.stoc, {
             id_articol: articolCurent.id,
-            id_stoc:
-                pozitie === "nou" || pozitie === "" ? null : Number(pozitie),
+            id_stoc: pozitie === "nou" || pozitie === "" ? null : Number(pozitie),
             hala: campuri.hala.value,
             rotomat: campuri.rotomat.value,
             raft: campuri.raft.value,
@@ -600,11 +513,180 @@ formStoc.addEventListener("submit", async (eveniment) => {
     }
 });
 
+// ----- Istoric si raport -----
+
+const dlgIstoric = document.getElementById("dlg-istoric");
+const formIstoric = document.getElementById("form-istoric");
+const corpIstoric = document.getElementById("corp-istoric");
+const golIstoric = document.getElementById("gol-istoric");
+const mesajIstoric = document.getElementById("mesaj-istoric");
+const sumarIstoric = document.getElementById("sumar-istoric");
+const btnInapoi = document.getElementById("istoric-inapoi");
+const btnInainte = document.getElementById("istoric-inainte");
+const btnFiltre = document.getElementById("btn-filtre");
+const btnRaport = document.getElementById("btn-raport");
+const panouFiltre = document.getElementById("panou-filtre");
+const chipuri = [...document.querySelectorAll("[data-perioada]")];
+
+const ETICHETE_TIP = {
+    receptie: "Recepție",
+    eliberare: "Eliberare",
+    corectie: "Corecție",
+    eliminare: "Eliminare",
+    reintroducere: "Reintroducere",
+};
+
+const istoric = { pagina: 1, total: 0, peIPagina: 50 };
+
+function dataLocala(zileInUrma) {
+    const d = new Date();
+    d.setDate(d.getDate() - zileInUrma);
+    const doua = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + doua(d.getMonth() + 1) + "-" + doua(d.getDate());
+}
+
+function marcheazaChip(valoare) {
+    chipuri.forEach((chip) => chip.classList.toggle("activ", chip.dataset.perioada === valoare));
+}
+
+function filtreIstoric() {
+    const campuri = formIstoric.elements;
+    const parametri = new URLSearchParams();
+
+    ["de_la", "pana_la", "tip", "cautare"].forEach((nume) => {
+        const valoare = campuri[nume].value.trim();
+
+        if (valoare !== "") {
+            parametri.set(nume, valoare);
+        }
+    });
+
+    return parametri;
+}
+
+function celula(eticheta, optiuni = {}, ...copii) {
+    return el("td", { "data-label": eticheta, ...optiuni }, ...copii);
+}
+
+function randIstoric(r) {
+    const legatura = r.interventie !== null
+        ? "#" + r.interventie + (r.echipament ? " · " + r.echipament : "")
+        : "—";
+
+    return el(
+        "tr",
+        { clasa: r.arhivat ? "arhivat" : "" },
+        celula("Data", { text: String(r.moment).slice(0, 16).replace("T", " ") }),
+        celula("Tip", {}, el("span", { clasa: "eticheta tip-" + r.tip, text: ETICHETE_TIP[r.tip] ?? r.tip })),
+        celula("Cod", { clasa: "cod", text: r.cod }, r.arhivat ? el("small", { clasa: "mic-arhivat", text: " arhivată" }) : null),
+        celula("Piesă", { text: r.denumire }),
+        celula("Amplasare", { text: r.hala + " · " + r.rotomat + " / " + r.raft }),
+        celula("Stare", { text: etichetaStare(r.stare) }),
+        celula("Variație", { clasa: "nr " + (r.variatie > 0 ? "plus" : "minus"), text: (r.variatie > 0 ? "+" : "") + r.variatie }),
+        celula("Motiv", { text: r.motiv }),
+        celula("Utilizator", { text: r.utilizator }),
+        celula("Intervenție", { text: legatura })
+    );
+}
+
+async function incarcaIstoric(pagina = 1) {
+    ascundeMesaj(mesajIstoric);
+
+    const parametri = filtreIstoric();
+    parametri.set("pagina", String(pagina));
+
+    try {
+        const raspuns = await cere(rute.istoric + "?" + parametri.toString());
+
+        istoric.pagina = raspuns.pagina;
+        istoric.total = raspuns.total;
+        istoric.peIPagina = raspuns.pe_pagina;
+
+        corpIstoric.replaceChildren(...raspuns.randuri.map(randIstoric));
+        golIstoric.hidden = raspuns.randuri.length > 0;
+
+        const pagini = Math.max(1, Math.ceil(raspuns.total / raspuns.pe_pagina));
+
+        sumarIstoric.textContent =
+            raspuns.total + " mișcări · intrate " + raspuns.intrari + " buc. · ieșite " + raspuns.iesiri +
+            " buc. · pagina " + raspuns.pagina + " din " + pagini;
+
+        btnInapoi.disabled = raspuns.pagina <= 1;
+        btnInainte.disabled = raspuns.pagina >= pagini;
+    } catch (eroare) {
+        mesajForm(mesajIstoric, eroare.message, "eroare");
+    }
+}
+
+document.getElementById("btn-istoric").addEventListener("click", () => {
+    dlgIstoric.showModal();
+    incarcaIstoric(1);
+});
+
+formIstoric.addEventListener("submit", (eveniment) => {
+    eveniment.preventDefault();
+    incarcaIstoric(1);
+});
+
+// Perioade rapide: un singur apasat, fara sa scrii date.
+chipuri.forEach((chip) => {
+    chip.addEventListener("click", () => {
+        const valoare = chip.dataset.perioada;
+        const campuri = formIstoric.elements;
+
+        if (valoare === "tot") {
+            campuri.de_la.value = "";
+            campuri.pana_la.value = "";
+        } else {
+            campuri.de_la.value = dataLocala(Number(valoare));
+            campuri.pana_la.value = dataLocala(0);
+        }
+
+        marcheazaChip(valoare);
+        incarcaIstoric(1);
+    });
+});
+
+btnFiltre.addEventListener("click", () => {
+    panouFiltre.hidden = !panouFiltre.hidden;
+    btnFiltre.setAttribute("aria-expanded", String(!panouFiltre.hidden));
+    btnFiltre.textContent = panouFiltre.hidden ? "Filtre ▾" : "Filtre ▴";
+});
+
+["de_la", "pana_la"].forEach((nume) => {
+    formIstoric.elements[nume].addEventListener("change", () => {
+        marcheazaChip(null);
+        incarcaIstoric(1);
+    });
+});
+
+formIstoric.elements.tip.addEventListener("change", () => incarcaIstoric(1));
+
+let timerIstoric = null;
+
+formIstoric.elements.cautare.addEventListener("input", () => {
+    clearTimeout(timerIstoric);
+    timerIstoric = setTimeout(() => incarcaIstoric(1), 300);
+});
+
+btnInapoi.addEventListener("click", () => incarcaIstoric(istoric.pagina - 1));
+btnInainte.addEventListener("click", () => incarcaIstoric(istoric.pagina + 1));
+
+// Raportul se descarca cu EXACT filtrele active in fereastra.
+btnRaport.addEventListener("click", () => {
+    const parametri = filtreIstoric().toString();
+
+    window.location.href = rute.raport + (parametri ? "?" + parametri : "");
+
+    btnRaport.textContent = "Se descarcă…";
+    setTimeout(() => {
+        btnRaport.textContent = "⬇ Descarcă raport";
+    }, 2500);
+});
+
 // ----- Evenimente generale -----
 
-document
-    .getElementById("btn-adauga")
-    .addEventListener("click", deschideAdaugare);
+document.getElementById("btn-adauga").addEventListener("click", deschideAdaugare);
 
 cautare.addEventListener("input", () => {
     stare.filtru = cautare.value.trim();
@@ -628,17 +710,15 @@ document.querySelectorAll("[data-inchide]").forEach((buton) => {
     });
 });
 
-document
-    .getElementById("btn-deconectare")
-    .addEventListener("click", async () => {
-        try {
-            await cere(rute.deconectare, {});
-        } catch (eroare) {
-            // Chiar daca cererea esueaza, trimitem utilizatorul la autentificare.
-        }
+document.getElementById("btn-deconectare").addEventListener("click", async () => {
+    try {
+        await cere(rute.deconectare, {});
+    } catch (eroare) {
+        // Chiar daca cererea esueaza, trimitem utilizatorul la autentificare.
+    }
 
-        window.location.href = rute.login;
-    });
+    window.location.href = rute.login;
+});
 
 populeazaStari();
 

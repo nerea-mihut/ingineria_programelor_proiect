@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 // CONTROLLER: inventarul de piese (RF-003 ... RF-014 din SRS).
 // Doar administratorul de departament Mentenanta (si administratorul general).
@@ -29,6 +31,7 @@ class InventarController extends Controller
         'in' => 'Valoarea din „:attribute” nu este validă.',
         'exists' => 'Elementul ales nu există.',
         'unique' => 'Există deja o piesă cu acest cod.',
+        'date_format' => 'Data din „:attribute” nu este validă.',
     ];
 
     private const NUME_CAMPURI = [
@@ -49,7 +52,24 @@ class InventarController extends Controller
         'id_articol' => 'piesă',
         'id_stoc' => 'poziție',
         'arhivat' => 'arhivare',
+        'de_la' => 'de la',
+        'pana_la' => 'până la',
+        'tip' => 'tip mișcare',
+        'cautare' => 'căutare',
+        'pagina' => 'pagină',
     ];
+
+    private const TIPURI_MISCARE = ['receptie', 'eliberare', 'corectie', 'eliminare', 'reintroducere'];
+
+    private const ETICHETE_TIP = [
+        'receptie' => 'Recepție',
+        'eliberare' => 'Eliberare',
+        'corectie' => 'Corecție',
+        'eliminare' => 'Eliminare',
+        'reintroducere' => 'Reintroducere',
+    ];
+
+    private const PE_PAGINA = 50;
 
     public function afiseaza(Request $request): View
     {
@@ -334,6 +354,224 @@ class InventarController extends Controller
         }
 
         return response()->json(['succes' => true, 'mesaj' => 'Stocul a fost actualizat.']);
+    }
+
+    // ----- Istoric si raport -----
+    // Istoricul vine din registrul "miscare_stoc". Piesele arhivate si cele eliminate
+    // NU sunt excluse: nimic nu se sterge, iar legaturile cu interventia sunt LEFT JOIN.
+
+    private function reguliFiltru(): array
+    {
+        return [
+            'de_la' => ['nullable', 'date_format:Y-m-d'],
+            'pana_la' => ['nullable', 'date_format:Y-m-d'],
+            'tip' => ['nullable', Rule::in(self::TIPURI_MISCARE)],
+            'cautare' => ['nullable', 'string', 'max:100'],
+            'pagina' => ['nullable', 'integer', 'min:1', 'max:100000'],
+        ];
+    }
+
+    private function miscari(Request $request)
+    {
+        $q = DB::table('miscare_stoc as m')
+            ->join('stoc_piesa as sp', 'sp.id_stoc', '=', 'm.id_stoc')
+            ->join('articol as a', 'a.id_articol', '=', 'sp.id_articol')
+            ->join('amplasare as am', 'am.id_amplasare', '=', 'sp.id_amplasare')
+            ->join('utilizator as u', 'u.id_utilizator', '=', 'm.id_utilizator')
+            ->leftJoin('interventie as i', 'i.id_interventie', '=', 'm.id_interventie')
+            ->leftJoin('sesizare as s', 's.id_sesizare', '=', 'i.id_sesizare')
+            ->leftJoin('echipament as e', 'e.id_echipament', '=', 's.id_echipament');
+
+        if ($request->filled('de_la')) {
+            $q->where('m.inregistrata_la', '>=', $request->input('de_la') . ' 00:00:00');
+        }
+
+        if ($request->filled('pana_la')) {
+            $q->where('m.inregistrata_la', '<', Carbon::parse($request->input('pana_la'))->addDay()->format('Y-m-d'));
+        }
+
+        if ($request->filled('tip')) {
+            $q->where('m.tip', $request->input('tip'));
+        }
+
+        if ($request->filled('cautare')) {
+            $text = '%' . addcslashes(trim((string) $request->input('cautare')), '%_\\') . '%';
+
+            $q->where(function ($w) use ($text) {
+                $w->where('a.cod_articol', 'like', $text)->orWhere('a.denumire', 'like', $text);
+            });
+        }
+
+        return $q;
+    }
+
+    private function coloaneIstoric(): array
+    {
+        return [
+            'm.id_miscare', 'm.inregistrata_la', 'm.tip', 'm.variatie_cantitate', 'm.motiv', 'm.id_interventie',
+            'a.cod_articol', 'a.denumire', 'a.producator', 'a.categorie', 'a.arhivat',
+            'am.hala', 'am.rotomat', 'am.raft', 'sp.stare',
+            'u.nume_complet as utilizator', 'e.denumire as echipament',
+        ];
+    }
+
+    // Fereastra "Istoric inventar": miscarile filtrate, paginate, cu totaluri.
+    public function istoric(Request $request): JsonResponse
+    {
+        $eroare = $this->valideaza($request, $this->reguliFiltru());
+
+        if ($eroare !== null) {
+            return $eroare;
+        }
+
+        $pagina = max(1, (int) $request->input('pagina', 1));
+        $baza = $this->miscari($request);
+
+        $total = (clone $baza)
+            ->selectRaw("COUNT(*) AS nr,
+                         COALESCE(SUM(CASE WHEN m.variatie_cantitate > 0 THEN m.variatie_cantitate END), 0) AS intrari,
+                         COALESCE(SUM(CASE WHEN m.variatie_cantitate < 0 THEN -m.variatie_cantitate END), 0) AS iesiri")
+            ->first();
+
+        $randuri = $baza
+            ->select($this->coloaneIstoric())
+            ->orderByDesc('m.inregistrata_la')
+            ->orderByDesc('m.id_miscare')
+            ->forPage($pagina, self::PE_PAGINA)
+            ->get()
+            ->map(fn ($r) => [
+                'id' => (int) $r->id_miscare,
+                'moment' => $r->inregistrata_la,
+                'tip' => $r->tip,
+                'variatie' => (int) $r->variatie_cantitate,
+                'motiv' => $r->motiv,
+                'cod' => $r->cod_articol,
+                'denumire' => $r->denumire,
+                'producator' => $r->producator,
+                'categorie' => $r->categorie,
+                'arhivat' => (bool) $r->arhivat,
+                'hala' => $r->hala,
+                'rotomat' => $r->rotomat,
+                'raft' => $r->raft,
+                'stare' => $r->stare,
+                'utilizator' => $r->utilizator,
+                'interventie' => $r->id_interventie !== null ? (int) $r->id_interventie : null,
+                'echipament' => $r->echipament,
+            ])
+            ->all();
+
+        return response()
+            ->json([
+                'succes' => true,
+                'pagina' => $pagina,
+                'pe_pagina' => self::PE_PAGINA,
+                'total' => (int) $total->nr,
+                'intrari' => (int) $total->intrari,
+                'iesiri' => (int) $total->iesiri,
+                'randuri' => $randuri,
+            ])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    // Descarca raportul CSV (Excel): miscarile cu filtrele curente + stocul curent al TUTUROR pieselor.
+    public function raport(Request $request): Response
+    {
+        $eroare = $this->valideaza($request, $this->reguliFiltru());
+
+        if ($eroare !== null) {
+            return $eroare;
+        }
+
+        $generatDe = $request->user()->date()['nume'] ?? '';
+        $nume = 'raport_inventar_' . now()->format('Y-m-d_Hi') . '.csv';
+
+        return response()->streamDownload(function () use ($request, $generatDe) {
+            $f = fopen('php://output', 'w');
+            fwrite($f, "\xEF\xBB\xBF");
+
+            fputcsv($f, ['Raport inventar M.E.S.H.'], ';');
+            fputcsv($f, ['Generat la', now()->format('Y-m-d H:i:s')], ';');
+            fputcsv($f, ['Generat de', $this->celula($generatDe)], ';');
+            fputcsv($f, ['Filtre', 'de la: ' . ($request->input('de_la') ?: '—')
+                . ' | până la: ' . ($request->input('pana_la') ?: '—')
+                . ' | tip: ' . ($request->input('tip') ?: 'toate')
+                . ' | căutare: ' . ($request->input('cautare') ?: '—')], ';');
+            fputcsv($f, [], ';');
+
+            fputcsv($f, ['ISTORIC MIȘCĂRI DE STOC (include piesele arhivate și eliminate)'], ';');
+            fputcsv($f, ['ID', 'Data și ora', 'Tip', 'Variație', 'Cod piesă', 'Denumire', 'Producător', 'Categorie',
+                'Piesă arhivată', 'Hală', 'Rotomat', 'Raft', 'Stare stoc', 'Motiv', 'Utilizator',
+                'ID intervenție', 'Echipament'], ';');
+
+            $cursor = $this->miscari($request)
+                ->select($this->coloaneIstoric())
+                ->orderByDesc('m.inregistrata_la')
+                ->orderByDesc('m.id_miscare')
+                ->cursor();
+
+            foreach ($cursor as $r) {
+                fputcsv($f, [
+                    $r->id_miscare,
+                    $r->inregistrata_la,
+                    self::ETICHETE_TIP[$r->tip] ?? $r->tip,
+                    $r->variatie_cantitate,
+                    $this->celula($r->cod_articol),
+                    $this->celula($r->denumire),
+                    $this->celula($r->producator),
+                    $this->celula($r->categorie),
+                    $r->arhivat ? 'Da' : 'Nu',
+                    $this->celula($r->hala),
+                    $this->celula($r->rotomat),
+                    $this->celula($r->raft),
+                    str_replace('_', ' ', (string) $r->stare),
+                    $this->celula($r->motiv),
+                    $this->celula($r->utilizator),
+                    $r->id_interventie,
+                    $this->celula((string) $r->echipament),
+                ], ';');
+            }
+
+            fputcsv($f, [], ';');
+            fputcsv($f, ['STOC CURENT PE POZIȚII (toate piesele, inclusiv arhivate; fără filtre)'], ';');
+            fputcsv($f, ['Cod piesă', 'Denumire', 'Producător', 'Categorie', 'Arhivată', 'Prag minim',
+                'Hală', 'Rotomat', 'Raft', 'Stare stoc', 'Cantitate'], ';');
+
+            $stoc = DB::table('articol as a')
+                ->leftJoin('stoc_piesa as sp', 'sp.id_articol', '=', 'a.id_articol')
+                ->leftJoin('amplasare as am', 'am.id_amplasare', '=', 'sp.id_amplasare')
+                ->select('a.cod_articol', 'a.denumire', 'a.producator', 'a.categorie', 'a.arhivat', 'a.prag_minim',
+                    'am.hala', 'am.rotomat', 'am.raft', 'sp.stare', 'sp.cantitate')
+                ->orderBy('a.cod_articol')
+                ->orderBy('am.hala')->orderBy('am.rotomat')->orderBy('am.raft')->orderBy('sp.stare')
+                ->cursor();
+
+            foreach ($stoc as $r) {
+                fputcsv($f, [
+                    $this->celula($r->cod_articol),
+                    $this->celula($r->denumire),
+                    $this->celula($r->producator),
+                    $this->celula($r->categorie),
+                    $r->arhivat ? 'Da' : 'Nu',
+                    $r->prag_minim,
+                    $this->celula((string) $r->hala),
+                    $this->celula((string) $r->rotomat),
+                    $this->celula((string) $r->raft),
+                    str_replace('_', ' ', (string) $r->stare),
+                    $r->cantitate,
+                ], ';');
+            }
+
+            fclose($f);
+        }, $nume, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    // Evita ca Excel sa interpreteze textul ca formula (=, +, -, @).
+    private function celula(string $text): string
+    {
+        return $text !== '' && strpbrk($text[0], '=+-@') !== false ? "'" . $text : $text;
     }
 
     // ----- Ajutatoare -----
