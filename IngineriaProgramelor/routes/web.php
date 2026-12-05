@@ -7,6 +7,7 @@ use App\Http\Controllers\HartaController;
 use App\Http\Controllers\InventarController;
 use App\Http\Controllers\PanouController;
 use App\Http\Controllers\OperatorController;
+use App\Http\Controllers\OpririController;
 use Illuminate\Support\Facades\Route;
 
 // Rutele aplicatiei M.E.S.H.
@@ -69,7 +70,12 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
 });
 
 // ----- Paginile colegilor -----
-// Exemplu pentru pagina operatorului CNC (se trece apoi numele rutei in config/roluri.php):
-// Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
-//     Route::get('/raportare-defectiune', [OperatorController::class, 'afiseaza'])->name('raportare-defectiune');
-// });
+Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
+    Route::get('/raportare-defectiune', [OperatorController::class, 'afiseaza'])->name('raportare-defectiune');
+    Route::post('/raportare-defectiune', [OperatorController::class, 'raporteaza'])->name('operator-raporteaza');
+
+    // Modulul Opriri și reluări (C-25, C-26, C-27)
+    Route::get('/opriri-reluari', [OpririController::class, 'index'])->name('opriri-reluari');
+    Route::post('/opriri-reluari', [OpririController::class, 'store'])->name('operator-oprire-store');
+    Route::patch('/opriri-reluari/{oprire}/relua', [OpririController::class, 'relua'])->name('operator-oprire-relua');
+});
