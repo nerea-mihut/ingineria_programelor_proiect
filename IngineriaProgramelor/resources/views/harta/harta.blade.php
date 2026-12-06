@@ -43,6 +43,7 @@
             <li><i class="punct verde"></i>Funcțional</li>
             <li><i class="punct galben"></i>Intervenție în lucru</li>
             <li><i class="punct rosu"></i>Oprit, nepreluat</li>
+            <li><i class="punct portocaliu"></i>Raportat, nepreluat</li>
             <li>{!! $triunghi('semn-legenda') !!}În așteptare</li>
         </ul>
 
