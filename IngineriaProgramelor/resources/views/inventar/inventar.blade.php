@@ -7,9 +7,7 @@
     <title>Inventar · M.E.S.H.</title>
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
     <script src="{{ asset('js/inventar.js') }}?v=6" defer></script>
-    <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
 <body
     data-date="{{ route('inventar-date', [], false) }}"
@@ -31,9 +29,14 @@
             </div>
         </div>
 
-        <div style="display:none" aria-hidden="true">
-            <button type="button" id="btn-deconectare">Deconectare</button>
-        </div>
+        <nav class="utilizator">
+            <a class="legatura" href="{{ route('panou', [], false) }}">← Panou</a>
+            <div class="date-cont">
+                <strong>{{ $utilizator['nume'] }}</strong>
+                <span>{{ $utilizator['rol'] }}</span>
+            </div>
+            <button type="button" class="btn btn-secundar" id="btn-deconectare">Deconectare</button>
+        </nav>
     </header>
 
     <main class="continut">
@@ -207,7 +210,7 @@
         </form>
     </dialog>
 
-    <!-- Istoric inventar + raport (pagina mare, butoane sus) -->
+    <!-- Istoric inventar + raport (ecran intreg, butoane mari) -->
     <dialog id="dlg-istoric" class="ecran-intreg">
         <form id="form-istoric">
             <div class="bara-istoric">

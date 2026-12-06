@@ -17,11 +17,9 @@ class HartaController extends Controller
     // Starea fiecarui utilaj, pentru actualizarea automata a hartii.
     //   rosu         = oprire neinchisa, comanda in executie inainte de oprire,
     //                  necesita reparatie si nicio interventie preluata
-    //   portocaliu   = sesizare raportata de operator, inca nepreluata (fara conditiile pentru rosu)
     //   galben       = interventie in lucru sau in asteptare
     //   verde        = in rest
     //   in_asteptare = exista o interventie in asteptare (triunghi de avertizare)
-    // Echipamentele inactive (scoase din functiune) nu sunt trimise: harta le arata ca "necunoscut".
     public function date(): JsonResponse
     {
         $randuri = DB::select("
@@ -41,13 +39,6 @@ class HartaController extends Controller
                     WHEN EXISTS (
                         SELECT 1
                         FROM sesizare s
-                        LEFT JOIN interventie i ON i.id_sesizare = s.id_sesizare
-                        WHERE s.id_echipament = e.id_echipament
-                          AND i.id_interventie IS NULL
-                    ) THEN 'portocaliu'
-                    WHEN EXISTS (
-                        SELECT 1
-                        FROM sesizare s
                         JOIN interventie i ON i.id_sesizare = s.id_sesizare
                         WHERE s.id_echipament = e.id_echipament
                           AND i.stare IN ('in_lucru', 'in_asteptare')
@@ -63,7 +54,6 @@ class HartaController extends Controller
                 ) AS in_asteptare
             FROM echipament e
             WHERE e.cod IS NOT NULL
-              AND e.scos_din_functiune = 0
             ORDER BY e.id_echipament
         ");
 
