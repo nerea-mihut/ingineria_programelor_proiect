@@ -23,16 +23,17 @@ $moduleOperator = [
 ];
 
 
+
 $moduleMecanic = [
     [
-        'titlu' => 'Hartă și sesizări',
-        'descriere' => 'Vezi echipamentele pe hartă și lista sesizărilor.',
-        'ruta' => null,
+        'titlu' => 'Status echipamente',
+        'descriere' => 'Vezi defecțiunile raportate și preiei lucrarea.',
+        'ruta' => 'sesizari',
     ],
     [
-        'titlu' => 'Intervenții',
-        'descriere' => 'Preiei lucrări și consemnezi constatările și piesele folosite.',
-        'ruta' => null,
+        'titlu' => 'Eliberare piese',
+        'descriere' => 'Scoți din stoc piesele folosite la intervenția ta.',
+        'ruta' => 'eliberare',
     ],
     [
         'titlu' => 'Consultare inventar',
@@ -40,6 +41,7 @@ $moduleMecanic = [
         'ruta' => null,
     ],
 ];
+
 
 
 $moduleAdministratorMentenanta = [
@@ -50,12 +52,14 @@ $moduleAdministratorMentenanta = [
         'departament' => 'Mentenanță',
     ],
     [
-        'titlu' => 'Echipamente raportate',
-        'descriere' => 'Vezi sesizările și echipamentele oprite.',
-        'ruta' => null,
+        'titlu' => 'Echipamente',
+        'descriere' => 'Toate echipamentele cu starea lor: preiei sesizări, schimbi responsabilul, vezi istoricul.',
+        'ruta' => 'echipamente',
         'departament' => 'Mentenanță',
     ],
 ];
+
+
 
 
 $moduleAdministratorGeneral = [
@@ -67,8 +71,19 @@ $moduleAdministratorGeneral = [
 ];
 
 
+
+// Administratorul general vede sesizarile doar in varianta de vizualizare
+// (cea cu preluare este a mecanicului), deci scoatem "sesizari" din modulele mecanicului.
+$moduleMecanicPentruGeneral = array_values(array_filter(
+    $moduleMecanic,
+    fn (array $modul) => $modul['ruta'] !== 'sesizari'
+));
+
+
+
 return [
     'departamente' => ['Mentenanță', 'Producție'],
+
 
 
     'roluri' => [
@@ -91,6 +106,7 @@ return [
             'module' => $moduleAdministratorMentenanta,
         ],
 
+
         // Administratorul general are acces la toate modulele.
         'administrator_general' => [
             'eticheta' => 'Administrator general',
@@ -99,10 +115,11 @@ return [
             'module' => array_merge(
                 $moduleAdministratorGeneral,
                 $moduleAdministratorMentenanta,
-                $moduleMecanic,
+                $moduleMecanicPentruGeneral,
                 $moduleOperator
             ),
         ],
+
 
         // Contul de pe monitorul din hala: vede doar harta.
         'monitor' => [
