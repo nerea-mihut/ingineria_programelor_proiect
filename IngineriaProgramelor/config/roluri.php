@@ -32,7 +32,7 @@ $moduleMecanic = [
     [
         'titlu' => 'Intervenții',
         'descriere' => 'Preiei lucrări și consemnezi constatările și piesele folosite.',
-        'ruta' => null,
+        'ruta' => 'interventii',
     ],
     [
         'titlu' => 'Consultare inventar',
