@@ -79,6 +79,7 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
 Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
     Route::get('/consultare-inventar', [ConsultareInventarController::class, 'afiseaza'])->name('consultare-inventar');
     Route::get('/consultare-inventar-date', [ConsultareInventarController::class, 'date'])->name('consultare-inventar-date');
+    Route::post('/consultare-inventar-elibereaza', [ConsultareInventarController::class, 'elibereaza'])->name('consultare-inventar-elibereaza');
 });
 
 
