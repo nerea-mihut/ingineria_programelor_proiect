@@ -27,8 +27,8 @@ class Oprire extends Model
             'id_sesizare'        => 'integer',
             'oprita_la'          => 'datetime',
             'reluata_la'         => 'datetime',
-            'executa_comanda'    => 'boolean',
-            'necesita_reparatie' => 'boolean',
+            'executa_comanda'    => 'boolean',  # in baza de date e tinyint!
+            'necesita_reparatie' => 'boolean',  # in baza de date e tinyint!
         ];
     }
 
