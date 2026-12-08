@@ -5,7 +5,6 @@ use App\Http\Controllers\AutentificareController;
 use App\Http\Controllers\ConsultareInventarController;
 use App\Http\Controllers\ContController;
 use App\Http\Controllers\HartaController;
-use App\Http\Controllers\InterventiiController;
 use App\Http\Controllers\InventarController;
 use App\Http\Controllers\PanouController;
 use App\Http\Controllers\OperatorController;
@@ -76,15 +75,6 @@ Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
     Route::get('/consultare-inventar', [ConsultareInventarController::class, 'afiseaza'])->name('consultare-inventar');
     Route::get('/consultare-inventar-date', [ConsultareInventarController::class, 'date'])->name('consultare-inventar-date');
     Route::post('/consultare-inventar-elibereaza', [ConsultareInventarController::class, 'elibereaza'])->name('consultare-inventar-elibereaza');
-});
-
-
-// ----- Interventii si sesizari: mecanic (si administratorul general) -----
-Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
-    Route::get('/interventii', [InterventiiController::class, 'afiseaza'])->name('interventii');
-    Route::get('/interventii-date', [InterventiiController::class, 'date'])->name('interventii-date');
-    Route::post('/interventii-preia', [InterventiiController::class, 'preia'])->name('interventii-preia');
-    Route::post('/interventii-actualizeaza', [InterventiiController::class, 'actualizeaza'])->name('interventii-actualizeaza');
 });
 
 
