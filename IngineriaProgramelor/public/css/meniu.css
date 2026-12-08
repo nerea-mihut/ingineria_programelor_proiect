@@ -1,0 +1,263 @@
+/* Meniul din stanga sus (trei linii) si fereastra "Profil". */
+.antet-stanga {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.meniu-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #45464d;
+  border-radius: 11px;
+  background: #25262a;
+  color: #f6f6f8;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.meniu-btn:hover,
+.meniu-btn[aria-expanded="true"] {
+  border-color: #ff951f;
+  color: #ff951f;
+}
+.meniu-btn:focus-visible,
+.meniu-inchide:focus-visible,
+.meniu-link:focus-visible,
+.meniu-actiune:focus-visible {
+  outline: 2px solid #ff951f;
+  outline-offset: 3px;
+}
+
+.meniu-fundal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.meniu-fundal.deschis {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.meniu-lateral {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(330px, 86vw);
+  padding: 18px 18px 20px;
+  background: #1d1e21;
+  border-right: 1px solid #36373c;
+  box-shadow: 20px 0 60px rgba(0, 0, 0, 0.5);
+  color: #f6f6f8;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  transform: translateX(-104%);
+  transition: transform 0.22s ease;
+  overflow-y: auto;
+}
+.meniu-lateral.deschis {
+  transform: none;
+}
+
+.meniu-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+.meniu-inchide {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #b4b4bd;
+  font: inherit;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.meniu-inchide:hover {
+  background: #25262a;
+  color: #f6f6f8;
+}
+
+.meniu-utilizator {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid #45464d;
+  border-radius: 14px;
+  background: #25262a;
+}
+.meniu-utilizator strong {
+  overflow-wrap: anywhere;
+}
+.meniu-estompat {
+  color: #b4b4bd;
+  font-size: 13px;
+}
+
+.meniu-legaturi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.meniu-titlu {
+  margin: 12px 0 2px;
+  color: #b4b4bd;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.meniu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #f6f6f8;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+a.meniu-link:hover {
+  border-color: #ff951f;
+  background: #25262a;
+  color: #ff951f;
+}
+.meniu-link.inactiv {
+  color: #8d8d96;
+  cursor: default;
+}
+.meniu-link small {
+  padding: 2px 8px;
+  border: 1px solid #5b5c63;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.meniu-mesaj {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #ff951f66;
+  border-radius: 9px;
+  color: #ffd4a3;
+  font-size: 12px;
+}
+
+.meniu-subsol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #36373c;
+}
+
+.meniu-actiune {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #45464d;
+  border-radius: 11px;
+  background: #25262a;
+  color: #f6f6f8;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.meniu-actiune:hover {
+  border-color: #ff951f;
+  color: #ff951f;
+}
+.meniu-actiune.pericol:hover {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+/* Fereastra Profil */
+.profil-dialog {
+  width: min(520px, 92vw);
+  padding: 26px 28px;
+  border: 1px solid #36373c;
+  border-radius: 20px;
+  background: #1d1e21;
+  color: #f6f6f8;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+.profil-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+}
+.profil-dialog h2 {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+.profil-date {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.profil-date div {
+  padding: 12px 14px;
+  border: 1px solid #45464d;
+  border-radius: 11px;
+  background: #25262a;
+}
+.profil-date dt {
+  margin-bottom: 5px;
+  color: #b4b4bd;
+  font-size: 12px;
+}
+.profil-date dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.profil-actiuni {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 560px) {
+  .profil-date {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meniu-lateral,
+  .meniu-fundal {
+    transition: none;
+  }
+}

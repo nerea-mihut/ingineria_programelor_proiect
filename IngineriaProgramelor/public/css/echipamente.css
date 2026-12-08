@@ -1,0 +1,346 @@
+/* Echipamente (administrator mentenanta): matrice cu toate echipamentele */
+.pagina-echipamente .actualizare {
+    align-self: flex-end;
+    font-size: 0.85rem;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.filtre-stadiu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+.filtre-stadiu .chip {
+    min-height: 38px;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+}
+.filtre-stadiu .chip:hover {
+    border-color: #ff951f;
+}
+.filtre-stadiu .chip.activ {
+    background: #ff951f;
+    border-color: #ff951f;
+    color: #17110a;
+}
+
+.msg {
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+.msg[hidden] {
+    display: none;
+}
+.msg.ok {
+    background: rgba(46, 125, 50, 0.18);
+    border: 1px solid #2e7d32;
+}
+.msg.eroare {
+    background: rgba(198, 40, 40, 0.18);
+    border: 1px solid #c62828;
+}
+
+/* ===== Matrice, 3 pe rand ===== */
+.matrice {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 900px;
+    margin: 0 auto 24px;
+}
+
+.patrat {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    border: 3px solid transparent;
+    border-radius: 16px;
+    color: #fff;
+    transition:
+        transform 0.12s ease,
+        background-color 0.4s ease,
+        box-shadow 0.12s ease;
+}
+.patrat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.patrat:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+.patrat-cod {
+    font-size: clamp(1rem, 3.2vw, 1.6rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.patrat-hala {
+    font-size: 0.78rem;
+    opacity: 0.85;
+}
+.patrat-stadiu {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.28);
+}
+.patrat-prio {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+}
+
+.patrat.stadiu-functioneaza {
+    background: #2e7d32;
+}
+.patrat.stadiu-nepreluata {
+    background: #c62828;
+    animation: puls 1.8s ease-in-out infinite;
+}
+.patrat.stadiu-in_lucru {
+    background: #f9a825;
+    color: #1b1400;
+}
+.patrat.stadiu-in_asteptare {
+    background: #1e88e5;
+}
+.patrat.stadiu-inactiv {
+    background: #4a4a4f;
+    opacity: 0.75;
+}
+.patrat.al-meu {
+    border-color: #ff951f;
+}
+
+@keyframes puls {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.55);
+    }
+    50% {
+        box-shadow: 0 0 0 10px rgba(229, 57, 53, 0);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .patrat.stadiu-nepreluata {
+        animation: none;
+    }
+}
+
+/* ===== Fereastra mare ===== */
+#dlg.dlg-mare {
+    width: min(860px, 94vw);
+    max-width: none;
+    max-height: 92vh;
+    padding: 0;
+    overflow: auto;
+}
+.dlg-interior {
+    padding: 30px 36px 28px;
+    display: grid;
+    gap: 18px;
+}
+#dlg .dialog-cap {
+    margin: 0;
+}
+#dlg .dialog-cap h2 {
+    font-size: 1.6rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+#dlg .dialog-subsol {
+    margin: 0;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+#dlg .dialog-subsol .spatiu {
+    flex: 1;
+}
+#dlg a.btn {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    min-height: 44px;
+    padding: 0 22px;
+    font-weight: 700;
+}
+
+.detalii-sesizare {
+    display: grid;
+    gap: 14px;
+}
+.rand-detaliu {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+    font-size: 1.05rem;
+}
+.rand-detaliu span {
+    opacity: 0.7;
+    flex: 0 0 auto;
+}
+.rand-detaliu strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.ok-text {
+    color: #6fdc8c;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin: 6px 0 0;
+}
+.mic-text {
+    opacity: 0.75;
+    margin: 2px 0 0;
+}
+
+.card-sesizare {
+    display: grid;
+    gap: 4px;
+    padding: 20px 24px;
+    margin-top: 6px;
+    border-radius: 14px;
+    background: rgba(128, 128, 128, 0.1);
+    border-left: 6px solid #757575;
+}
+.card-sesizare h3 {
+    margin: 0 0 6px;
+    font-size: 1.15rem;
+}
+.card-sesizare.stadiu-nepreluata {
+    border-left-color: #e53935;
+}
+.card-sesizare.stadiu-in_lucru {
+    border-left-color: #fbc02d;
+}
+.card-sesizare.stadiu-in_asteptare {
+    border-left-color: #42a5f5;
+}
+
+.actiuni-card {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+}
+.camp-motiv {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+.camp-motiv span {
+    opacity: 0.8;
+    font-size: 0.95rem;
+}
+
+.dlg-interior input[type="text"],
+.dlg-interior select {
+    min-height: 48px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 1rem;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 10px;
+}
+.dlg-interior input:focus,
+.dlg-interior select:focus {
+    outline: 2px solid #ff951f;
+    border-color: #ff951f;
+}
+
+.bloc-predare {
+    display: grid;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(128, 128, 128, 0.4);
+}
+.sectiune-modificare {
+    display: grid;
+    gap: 12px;
+    padding: 20px 24px;
+    border-radius: 14px;
+    background: rgba(255, 149, 31, 0.08);
+    border: 1px solid rgba(255, 149, 31, 0.35);
+}
+.sectiune-modificare h3 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+.comutator {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 600;
+}
+.comutator input {
+    width: 22px;
+    height: 22px;
+    accent-color: #43a047;
+    cursor: pointer;
+}
+
+.btn-mare {
+    min-height: 52px;
+    padding: 0 26px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border-radius: 12px;
+    cursor: pointer;
+}
+.btn-asteptare {
+    background: #1e88e5;
+    border: 1px solid #1e88e5;
+    color: #fff;
+}
+.btn-asteptare:hover {
+    background: #1976d2;
+}
+
+@media (max-width: 640px) {
+    .matrice {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dlg-interior {
+        padding: 22px 18px;
+    }
+    .rand-detaliu {
+        flex-direction: column;
+        gap: 2px;
+    }
+    .rand-detaliu strong {
+        text-align: left;
+    }
+}
