@@ -16,9 +16,9 @@ $moduleOperator = [
         'ruta' => 'raportare-defectiune',
     ],
     [
-        'titlu' => 'Opriri și reluări',
-        'descriere' => 'Înregistrezi și consulți opririle și reluările producției.',
-        'ruta' => 'opriri-reluari',
+        'titlu' => 'Reluarea activității',
+        'descriere' => 'Confirmă repornirea echipamentelor după finalizarea intervențiilor de mentenanță.',
+        'ruta' => 'reluare-activitate',
     ],
 ];
 
