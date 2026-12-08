@@ -2,12 +2,10 @@
 
 use App\Http\Controllers\AdministrareConturiController;
 use App\Http\Controllers\AutentificareController;
-use App\Http\Controllers\ConsultareInventarController;
 use App\Http\Controllers\ContController;
 use App\Http\Controllers\EchipamenteController;
 use App\Http\Controllers\EliberarePieseController;
 use App\Http\Controllers\HartaController;
-use App\Http\Controllers\InterventiiController;
 use App\Http\Controllers\InventarController;
 use App\Http\Controllers\IstoricEchipamenteController;
 use App\Http\Controllers\PanouController;
@@ -101,14 +99,8 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
     Route::get('/istoric-echipamente-raport', [IstoricEchipamenteController::class, 'raport'])->name('istoric-echipamente-raport');
 });
 
-// ----- Consultare inventar: mecanic (si administratorul general) -----
-Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
-    Route::get('/consultare-inventar', [ConsultareInventarController::class, 'afiseaza'])->name('consultare-inventar');
-    Route::get('/consultare-inventar-date', [ConsultareInventarController::class, 'date'])->name('consultare-inventar-date');
-    Route::post('/consultare-inventar-elibereaza', [ConsultareInventarController::class, 'elibereaza'])->name('consultare-inventar-elibereaza');
-});
 
-// ----- Mecanic: status echipamente (cu preluare), interventii si eliberare piese -----
+// ----- Mecanic: status echipamente (cu preluare) si eliberare piese -----
 Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
     Route::get('/sesizari', [SesizariController::class, 'afiseaza'])->name('sesizari');
     Route::get('/sesizari-date', [SesizariController::class, 'date'])->name('sesizari-date');
@@ -118,11 +110,6 @@ Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
     Route::get('/eliberare-piese', [EliberarePieseController::class, 'afiseaza'])->name('eliberare');
     Route::get('/eliberare-piese-date', [EliberarePieseController::class, 'date'])->name('eliberare-date');
     Route::post('/eliberare-piese', [EliberarePieseController::class, 'elibereaza'])->name('eliberare-trimite');
-
-    Route::get('/interventii', [InterventiiController::class, 'afiseaza'])->name('interventii');
-    Route::get('/interventii-date', [InterventiiController::class, 'date'])->name('interventii-date');
-    Route::post('/interventii-preia', [InterventiiController::class, 'preia'])->name('interventii-preia');
-    Route::post('/interventii-actualizeaza', [InterventiiController::class, 'actualizeaza'])->name('interventii-actualizeaza');
 });
 
 
