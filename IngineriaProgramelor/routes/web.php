@@ -67,10 +67,11 @@ Route::middleware(['autentificat', 'rol:monitor'])->group(function () {
 
 // ----- Mentenanta: Inventar si Echipamente (administrator Mentenanta si mecanic; administrator general are acces peste tot) -----
 Route::middleware(['autentificat', 'rol:administrator_departament,mecanic,departament=Mentenanță'])->group(function () {
-    // Inventar (vizualizare si scadere stoc; operatiile administrative sunt blocate pentru mecanic)
+    // Inventar (vizualizare, scadere stoc si istoric personal; operatiile administrative sunt blocate pentru mecanic)
     Route::get('/inventar', [InventarController::class, 'afiseaza'])->name('inventar');
     Route::get('/inventar-date', [InventarController::class, 'date'])->name('inventar-date');
     Route::post('/inventar-stoc', [InventarController::class, 'ajusteazaStoc'])->name('inventar-stoc');
+    Route::get('/inventar-istoricul-meu', [InventarController::class, 'istoriculMeu'])->name('inventar-istoricul-meu');
 
 
     // Operatii pe sesizari (preluare, "in asteptare", reparat cu piese), apelate din pagina Echipamente

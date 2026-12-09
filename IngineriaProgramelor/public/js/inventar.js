@@ -13,6 +13,7 @@ const rute = {
     arhiveaza: pagina.arhiveaza || "",
     stoc: pagina.stoc,
     istoric: pagina.istoric || "",
+    istoriculMeu: pagina.istoriculMeu || "",
     raport: pagina.raport || "",
     login: pagina.login,
     deconectare: pagina.deconectare,
@@ -705,6 +706,110 @@ if (poateIstoric && btnIstoric && dlgIstoric && formIstoric) {
             btnRaport.textContent = "⬇ Descarcă raport";
         }, 2500);
     });
+}
+
+// ----- Istoricul meu (mecanic: piesele scazute din stoc de utilizatorul curent) -----
+
+const btnIstoriculMeu = document.getElementById("btn-istoricul-meu");
+const dlgIstoriculMeu = document.getElementById("dlg-istoricul-meu");
+
+if (btnIstoriculMeu && dlgIstoriculMeu && rute.istoriculMeu) {
+    const corpIstoriculMeu = document.getElementById("corp-istoricul-meu");
+    const golIstoriculMeu = document.getElementById("gol-istoricul-meu");
+    const mesajIstoriculMeu = document.getElementById("mesaj-istoricul-meu");
+    const sumarIstoriculMeu = document.getElementById("sumar-istoricul-meu");
+    const cautareIstoriculMeu = document.getElementById("cautare-istoricul-meu");
+    const btnMeuInapoi = document.getElementById("istoricul-meu-inapoi");
+    const btnMeuInainte = document.getElementById("istoricul-meu-inainte");
+    const stareIstoriculMeu = { pagina: 1 };
+
+    function descriereInterventie(r) {
+        if (r.interventie === null) {
+            return "Scădere manuală din inventar";
+        }
+
+        const echipament = r.echipament_cod && r.echipament
+            ? r.echipament_cod + " · " + r.echipament
+            : (r.echipament_cod || r.echipament || "");
+        const parti = ["Intervenția #" + r.interventie];
+
+        if (r.sesizare !== null) {
+            parti.push("Sesizarea #" + r.sesizare);
+        }
+
+        if (echipament) {
+            parti.push(echipament);
+        }
+
+        if (r.problema) {
+            parti.push(r.problema);
+        }
+
+        return parti.join(" · ");
+    }
+
+    function randIstoriculMeu(r) {
+        return el(
+            "tr",
+            { clasa: r.arhivat ? "arhivat" : "" },
+            celula("Data", { text: String(r.moment).slice(0, 16).replace("T", " ") }),
+            celula("Tip", {}, el("span", { clasa: "eticheta tip-" + r.tip, text: ETICHETE_TIP[r.tip] ?? r.tip })),
+            celula("Cod", { clasa: "cod", text: r.cod }, r.arhivat ? el("small", { clasa: "mic-arhivat", text: " arhivată" }) : null),
+            celula("Denumire", { text: r.denumire }),
+            celula("Amplasare", { text: r.hala + " · " + r.rotomat + " / " + r.raft }),
+            celula("Stare", { text: etichetaStare(r.stare) }),
+            celula("Scăzut", { clasa: "nr minus", text: "-" + r.cantitate }),
+            celula("Intervenție / echipament", { text: descriereInterventie(r) }),
+            celula("Motiv", { text: r.motiv || "—" })
+        );
+    }
+
+    async function incarcaIstoriculMeu(pagina = 1) {
+        ascundeMesaj(mesajIstoriculMeu);
+
+        const parametri = new URLSearchParams();
+        const text = cautareIstoriculMeu.value.trim();
+
+        if (text !== "") {
+            parametri.set("cautare", text);
+        }
+
+        parametri.set("pagina", String(pagina));
+
+        try {
+            const raspuns = await cere(rute.istoriculMeu + "?" + parametri.toString());
+
+            stareIstoriculMeu.pagina = raspuns.pagina;
+            corpIstoriculMeu.replaceChildren(...raspuns.randuri.map(randIstoriculMeu));
+            golIstoriculMeu.hidden = raspuns.randuri.length > 0;
+
+            const pagini = Math.max(1, Math.ceil(raspuns.total / raspuns.pe_pagina));
+
+            sumarIstoriculMeu.textContent =
+                raspuns.total + " mișcări · " + raspuns.bucati +
+                " buc. scăzute · pagina " + raspuns.pagina + " din " + pagini;
+
+            btnMeuInapoi.disabled = raspuns.pagina <= 1;
+            btnMeuInainte.disabled = raspuns.pagina >= pagini;
+        } catch (eroare) {
+            mesajForm(mesajIstoriculMeu, eroare.message, "eroare");
+        }
+    }
+
+    btnIstoriculMeu.addEventListener("click", () => {
+        dlgIstoriculMeu.showModal();
+        incarcaIstoriculMeu(1);
+    });
+
+    let timerIstoriculMeu = null;
+
+    cautareIstoriculMeu.addEventListener("input", () => {
+        clearTimeout(timerIstoriculMeu);
+        timerIstoriculMeu = setTimeout(() => incarcaIstoriculMeu(1), 300);
+    });
+
+    btnMeuInapoi.addEventListener("click", () => incarcaIstoriculMeu(stareIstoriculMeu.pagina - 1));
+    btnMeuInainte.addEventListener("click", () => incarcaIstoriculMeu(stareIstoriculMeu.pagina + 1));
 }
 
 // ----- Evenimente generale -----

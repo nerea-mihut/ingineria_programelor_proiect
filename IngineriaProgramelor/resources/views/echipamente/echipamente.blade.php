@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Echipamente · M.E.S.H.</title>
-    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=3">
     <link rel="stylesheet" href="{{ asset('css/echipamente.css') }}?v=8">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
     <script src="{{ asset('js/echipamente.js') }}?v=9" defer></script>
@@ -53,6 +53,7 @@
                 @endif
             </div>
             <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <a class="btn btn-secundar" href="{{ route('panou') }}">← Înapoi</a>
                 @unless($esteMecanic)
                     <a class="btn btn-secundar" href="{{ route('istoric-echipamente') }}">Istoric echipamente</a>
                 @endunless

@@ -1,16 +1,16 @@
-/* ===== Istoric inventar: pagina mare, butoane sus, dimensiuni normale ===== */
+/* ===== Istoric inventar & Istoricul meu: pagina mare, butoane sus, dimensiuni normale ===== */
 .butoane-titlu {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
 }
 
-#dlg-istoric,
-#dlg-istoric * {
+.ecran-intreg,
+.ecran-intreg * {
     box-sizing: border-box;
 }
 
-#dlg-istoric.ecran-intreg {
+.ecran-intreg {
     position: fixed;
     inset: 0;
     width: 100%;
@@ -25,14 +25,15 @@
     color: #f4f4f5;
     overflow: hidden;
 }
-#dlg-istoric.ecran-intreg[open] {
+.ecran-intreg[open] {
     display: flex;
     flex-direction: column;
 }
-#dlg-istoric::backdrop {
+.ecran-intreg::backdrop {
     background: #000;
 }
-#dlg-istoric form {
+.ecran-intreg form,
+.ecran-intreg .dlg-istoric-corp {
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -41,7 +42,7 @@
 }
 
 /* Butoanele de sus */
-#dlg-istoric .bara-istoric {
+.ecran-intreg .bara-istoric {
     display: flex;
     gap: 10px;
     align-items: center;
@@ -50,7 +51,19 @@
     border-bottom: 1px solid #ff7a00;
     flex: 0 0 auto;
 }
-#dlg-istoric .btn-mare {
+.ecran-intreg .cautare-istoric {
+    flex: 0 1 340px;
+    margin-left: auto;
+    min-height: 42px;
+    padding: 0 12px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    background: #2a2a2d;
+    color: #fff;
+    border: 1px solid #4a4a4f;
+    border-radius: 8px;
+}
+.ecran-intreg .btn-mare {
     min-height: 42px;
     padding: 0 18px;
     font-size: 0.95rem;
@@ -62,31 +75,31 @@
     background: #3a3a3e;
     color: #fff;
 }
-#dlg-istoric .btn-mare:hover {
+.ecran-intreg .btn-mare:hover {
     filter: brightness(1.12);
 }
-#dlg-istoric .btn-mare:disabled {
+.ecran-intreg .btn-mare:disabled {
     opacity: 0.35;
     cursor: default;
     filter: none;
 }
-#dlg-istoric .btn-raport {
+.ecran-intreg .btn-raport {
     background: #ff7a00;
     color: #111;
     margin-left: auto;
 }
-#dlg-istoric .btn-filtre {
+.ecran-intreg .btn-filtre {
     background: transparent;
     border-color: #ff7a00;
     color: #ffb36b;
 }
-#dlg-istoric .btn-mare:focus-visible,
-#dlg-istoric .chip:focus-visible {
+.ecran-intreg .btn-mare:focus-visible,
+.ecran-intreg .chip:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 2px;
 }
 
-#dlg-istoric .corp-istoric-ecran {
+.ecran-intreg .corp-istoric-ecran {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -94,18 +107,18 @@
     padding: 16px 20px 14px;
     gap: 12px;
 }
-#dlg-istoric .titlu-istoric {
+.ecran-intreg .titlu-istoric {
     margin: 0;
     font-size: 1.25rem;
 }
 
 /* Perioade rapide */
-#dlg-istoric .perioade {
+.ecran-intreg .perioade {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
 }
-#dlg-istoric .chip {
+.ecran-intreg .chip {
     min-height: 36px;
     padding: 0 16px;
     font-size: 0.9rem;
@@ -117,22 +130,22 @@
     color: #f4f4f5;
     border: 1px solid #4a4a4f;
 }
-#dlg-istoric .chip.activ {
+.ecran-intreg .chip.activ {
     background: #ff7a00;
     color: #111;
     border-color: #ff7a00;
 }
 
 /* Filtre (ascunse implicit) */
-#dlg-istoric .filtre-istoric {
+.ecran-intreg .filtre-istoric {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
 }
-#dlg-istoric .filtre-istoric[hidden] {
+.ecran-intreg .filtre-istoric[hidden] {
     display: none;
 }
-#dlg-istoric .camp {
+.ecran-intreg .camp {
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -140,8 +153,8 @@
     font-weight: 600;
     color: #d4d4d8;
 }
-#dlg-istoric .camp input,
-#dlg-istoric .camp select {
+.ecran-intreg .camp input,
+.ecran-intreg .camp select {
     min-height: 40px;
     padding: 0 10px;
     font-size: 0.95rem;
@@ -152,18 +165,18 @@
     border-radius: 8px;
 }
 
-#dlg-istoric .sumar-istoric {
+.ecran-intreg .sumar-istoric {
     margin: 0;
     font-size: 0.88rem;
     color: #ffb36b;
     font-weight: 600;
 }
-#dlg-istoric .mesaj-form {
+.ecran-intreg .mesaj-form {
     margin: 0;
 }
 
 /* Tabel */
-#dlg-istoric .istoric-cadru {
+.ecran-intreg .istoric-cadru {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
@@ -171,12 +184,12 @@
     border-radius: 10px;
     background: #232326;
 }
-#dlg-istoric .tabel {
+.ecran-intreg .tabel {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
 }
-#dlg-istoric .tabel th {
+.ecran-intreg .tabel th {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -190,45 +203,45 @@
     letter-spacing: 0.4px;
     white-space: nowrap;
 }
-#dlg-istoric .tabel td {
+.ecran-intreg .tabel td {
     padding: 10px 12px;
     color: #f4f4f5;
     background: transparent;
     border-bottom: 1px solid #333338;
     vertical-align: middle;
 }
-#dlg-istoric .tabel tr:hover td {
+.ecran-intreg .tabel tr:hover td {
     background: #2a2a2e;
 }
-#dlg-istoric .tabel tr.arhivat td {
+.ecran-intreg .tabel tr.arhivat td {
     color: #b5b5bb;
 }
-#dlg-istoric .tabel .cod {
+.ecran-intreg .tabel .cod {
     font-weight: 700;
     white-space: nowrap;
 }
-#dlg-istoric .tabel td.nr {
+.ecran-intreg .tabel td.nr {
     text-align: right;
     font-size: 0.95rem;
     font-weight: 700;
     white-space: nowrap;
 }
-#dlg-istoric .nr.plus {
+.ecran-intreg .nr.plus {
     color: #6fdc8c;
 }
-#dlg-istoric .nr.minus {
+.ecran-intreg .nr.minus {
     color: #ff7b7b;
 }
-#dlg-istoric .mic-arhivat {
+.ecran-intreg .mic-arhivat {
     color: #9a9aa0;
     font-weight: 500;
 }
-#dlg-istoric .gol {
+.ecran-intreg .gol {
     padding: 24px;
     text-align: center;
     color: #b5b5bb;
 }
-#dlg-istoric .eticheta {
+.ecran-intreg .eticheta {
     display: inline-block;
     padding: 3px 9px;
     border-radius: 6px;
@@ -236,52 +249,52 @@
     font-size: 0.8rem;
     white-space: nowrap;
 }
-#dlg-istoric .eticheta.tip-eliminare {
+.ecran-intreg .eticheta.tip-eliminare {
     background: #c62828;
     color: #fff;
 }
-#dlg-istoric .eticheta.tip-receptie,
-#dlg-istoric .eticheta.tip-reintroducere {
+.ecran-intreg .eticheta.tip-receptie,
+.ecran-intreg .eticheta.tip-reintroducere {
     background: #2e7d32;
     color: #fff;
 }
-#dlg-istoric .eticheta.tip-eliberare,
-#dlg-istoric .eticheta.tip-corectie {
+.ecran-intreg .eticheta.tip-eliberare,
+.ecran-intreg .eticheta.tip-corectie {
     background: #ef6c00;
     color: #fff;
 }
 
 /* Paginare */
-#dlg-istoric .paginare {
+.ecran-intreg .paginare {
     display: flex;
     justify-content: center;
     gap: 10px;
     flex: 0 0 auto;
 }
-#dlg-istoric .paginare .btn-mare {
+.ecran-intreg .paginare .btn-mare {
     min-width: 140px;
 }
 
 /* Ecran mic: fiecare miscare devine un card */
 @media (max-width: 860px) {
-    #dlg-istoric .filtre-istoric {
+    .ecran-intreg .filtre-istoric {
         grid-template-columns: 1fr 1fr;
     }
-    #dlg-istoric .tabel,
-    #dlg-istoric .tabel tbody,
-    #dlg-istoric .tabel tr,
-    #dlg-istoric .tabel td {
+    .ecran-intreg .tabel,
+    .ecran-intreg .tabel tbody,
+    .ecran-intreg .tabel tr,
+    .ecran-intreg .tabel td {
         display: block;
         width: 100%;
     }
-    #dlg-istoric .tabel thead {
+    .ecran-intreg .tabel thead {
         display: none;
     }
-    #dlg-istoric .tabel tr {
+    .ecran-intreg .tabel tr {
         padding: 8px 12px;
         border-bottom: 3px solid #111;
     }
-    #dlg-istoric .tabel td {
+    .ecran-intreg .tabel td {
         display: flex;
         justify-content: space-between;
         gap: 12px;
@@ -289,7 +302,7 @@
         border: 0;
         text-align: right;
     }
-    #dlg-istoric .tabel td::before {
+    .ecran-intreg .tabel td::before {
         content: attr(data-label);
         color: #9a9aa0;
         font-size: 0.8rem;
@@ -299,23 +312,27 @@
     }
 }
 @media (max-width: 520px) {
-    #dlg-istoric .bara-istoric {
+    .ecran-intreg .bara-istoric {
         flex-wrap: wrap;
         padding: 10px 12px;
     }
-    #dlg-istoric .btn-raport {
+    .ecran-intreg .cautare-istoric {
+        flex: 1 1 100%;
+        margin-left: 0;
+    }
+    .ecran-intreg .btn-raport {
         margin-left: 0;
         order: -1;
         flex: 1 1 100%;
     }
-    #dlg-istoric .btn-inapoi,
-    #dlg-istoric .btn-filtre {
+    .ecran-intreg .btn-inapoi,
+    .ecran-intreg .btn-filtre {
         flex: 1 1 0;
     }
-    #dlg-istoric .filtre-istoric {
+    .ecran-intreg .filtre-istoric {
         grid-template-columns: 1fr;
     }
-    #dlg-istoric .corp-istoric-ecran {
+    .ecran-intreg .corp-istoric-ecran {
         padding: 12px;
     }
 }

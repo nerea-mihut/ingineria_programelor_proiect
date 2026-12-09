@@ -157,6 +157,11 @@ body {
 
 /* ----- Butoane ----- */
 .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-decoration: none;
     font: inherit;
     font-weight: 600;
     padding: 0.6rem 1.05rem;
