@@ -5,15 +5,7 @@ const hala = document.getElementById("hala");
 const indicator = document.getElementById("stare-conexiune");
 const INTERVAL_MS = 5000;
 const ESECURI_PANA_LA_NECUNOSCUT = 3;
-const STARI = [
-    "necunoscut",
-    "verde",
-    "galben",
-    "mov",
-    "albastru",
-    "portocaliu",
-    "rosu",
-];
+const STARI = ["necunoscut", "verde", "galben", "mov", "albastru", "rosu"];
 
 let ruleaza = false;
 let esecuri = 0;

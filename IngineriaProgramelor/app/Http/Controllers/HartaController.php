@@ -15,13 +15,11 @@ class HartaController extends Controller
     }
 
     // Starea fiecarui utilaj, pentru actualizarea automata a hartii (in ordinea prioritatii):
-    //   rosu       = oprire neinchisa, comanda in executie inainte de oprire,
-    //                necesita reparatie si nicio interventie preluata
-    //   portocaliu = sesizare raportata de operator, inca nepreluata (fara conditiile pentru rosu)
-    //   galben     = interventie in lucru
-    //   mov        = interventie in asteptare (de exemplu, lipseste o piesa)
-    //   albastru   = reparat (interventie finalizata), dar operatorul nu a confirmat reluarea activitatii
-    //   verde      = in rest
+    //   rosu     = sesizare raportata, nepreluata de niciun mecanic
+    //   galben   = interventie in lucru
+    //   mov      = interventie in asteptare
+    //   albastru = reparat (interventie finalizata), dar operatorul nu a confirmat reluarea activitatii
+    //   verde    = in rest
     // Echipamentele inactive (scoase din functiune) nu sunt trimise: harta le arata ca "necunoscut".
     public function date(): JsonResponse
     {
@@ -29,40 +27,25 @@ class HartaController extends Controller
             SELECT e.cod,
                 CASE
                     WHEN EXISTS (
-                        SELECT 1
-                        FROM sesizare s
-                        JOIN oprire o ON o.id_sesizare = s.id_sesizare
+                        SELECT 1 FROM sesizare s
                         LEFT JOIN interventie i ON i.id_sesizare = s.id_sesizare
                         WHERE s.id_echipament = e.id_echipament
-                          AND o.reluata_la IS NULL
-                          AND o.executa_comanda_inainte = 1
-                          AND o.necesita_reparatie = 1
                           AND i.id_interventie IS NULL
                     ) THEN 'rosu'
                     WHEN EXISTS (
-                        SELECT 1
-                        FROM sesizare s
-                        LEFT JOIN interventie i ON i.id_sesizare = s.id_sesizare
-                        WHERE s.id_echipament = e.id_echipament
-                          AND i.id_interventie IS NULL
-                    ) THEN 'portocaliu'
-                    WHEN EXISTS (
-                        SELECT 1
-                        FROM sesizare s
+                        SELECT 1 FROM sesizare s
                         JOIN interventie i ON i.id_sesizare = s.id_sesizare
                         WHERE s.id_echipament = e.id_echipament
                           AND i.stare = 'in_lucru'
                     ) THEN 'galben'
                     WHEN EXISTS (
-                        SELECT 1
-                        FROM sesizare s
+                        SELECT 1 FROM sesizare s
                         JOIN interventie i ON i.id_sesizare = s.id_sesizare
                         WHERE s.id_echipament = e.id_echipament
                           AND i.stare = 'in_asteptare'
                     ) THEN 'mov'
                     WHEN EXISTS (
-                        SELECT 1
-                        FROM sesizare s
+                        SELECT 1 FROM sesizare s
                         JOIN interventie i ON i.id_sesizare = s.id_sesizare
                         WHERE s.id_echipament = e.id_echipament
                           AND i.stare = 'finalizata'
