@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminGeneral\AnalizaMentenantaController;
 use App\Http\Controllers\AdminGeneral\AuditSecuritateController;
 use App\Http\Controllers\AdminGeneral\CentruAdminController;
+use App\Http\Controllers\AdminGeneral\ExportConfigurabilController;
 use App\Http\Controllers\AdminGeneral\RapoarteInventarController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +28,9 @@ Route::middleware(['autentificat', 'rol:administrator_general'])
         Route::get('/mentenanta-export', [AnalizaMentenantaController::class, 'exportCsv'])->name('centru-admin.mentenanta-export');
         Route::get('/audit-date', [AuditSecuritateController::class, 'date'])->name('centru-admin.audit-date');
         Route::get('/audit-export', [AuditSecuritateController::class, 'exportCsv'])->name('centru-admin.audit-export');
+
+        // Etapa 4: Tab 6 (Export Configurabil CSV / JSON / Print-PDF)
+        Route::get('/export-config', [ExportConfigurabilController::class, 'config'])->name('centru-admin.export-config');
+        Route::get('/export-previzualizare', [ExportConfigurabilController::class, 'previzualizare'])->name('centru-admin.export-previzualizare');
+        Route::get('/export-descarca', [ExportConfigurabilController::class, 'descarca'])->name('centru-admin.export-descarca');
     });

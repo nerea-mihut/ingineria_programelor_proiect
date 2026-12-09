@@ -1244,3 +1244,80 @@ input:focus-visible {
   border-color: #ef444477;
   background: linear-gradient(180deg, #ef444412 0%, var(--card) 85px);
 }
+
+
+/* ==========================================================================
+   Etapa 4 — Tab 6 (Export Configurabil CSV / JSON / Print-PDF)
+   ========================================================================== */
+
+.ca-exp-top-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.ca-exp-section {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.ca-exp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ca-exp-section-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.ca-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ca-col-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--input);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.ca-col-item:hover {
+  border-color: var(--line-strong);
+}
+
+.ca-col-item.selectat {
+  border-color: #ff951f77;
+  background: #ff951f14;
+}
+
+.ca-col-item input {
+  accent-color: var(--orange);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex-shrink: 0;
+}

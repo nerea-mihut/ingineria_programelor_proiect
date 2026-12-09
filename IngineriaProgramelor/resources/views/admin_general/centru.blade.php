@@ -7,9 +7,9 @@
     <title>Centru de Comandă &amp; Audit · M.E.S.H.</title>
 
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
-    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=3" />
+    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=4" />
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/admin_general.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/admin_general.js') }}?v=4" defer></script>
   </head>
 
   <body
@@ -23,6 +23,9 @@
     data-mentenanta-export-url="{{ route('centru-admin.mentenanta-export', [], false) }}"
     data-audit-url="{{ route('centru-admin.audit-date', [], false) }}"
     data-audit-export-url="{{ route('centru-admin.audit-export', [], false) }}"
+    data-export-config-url="{{ route('centru-admin.export-config', [], false) }}"
+    data-export-preview-url="{{ route('centru-admin.export-previzualizare', [], false) }}"
+    data-export-descarca-url="{{ route('centru-admin.export-descarca', [], false) }}"
     data-harta-url="{{ route('harta', [], false) }}"
     data-login-url="{{ route('login', [], false) }}"
     data-deconectare-url="{{ route('deconectare', [], false) }}"
@@ -1591,7 +1594,7 @@
       </section>
 
       <!-- =================================================================
-           TAB 6: EXPORT CONFIGURABIL (ETAPA 4)
+           TAB 6: EXPORT CONFIGURABIL (CSV / JSON / PRINT-PDF) — ETAPA 4
            ================================================================= -->
       <section
         class="ca-panel"
@@ -1600,16 +1603,105 @@
         aria-labelledby="tab-btn-export"
         hidden
       >
-        <div class="ca-card ca-placeholder">
-          <span class="ca-placeholder-badge">Etapa 4 · Urmează implementarea</span>
-          <h2>Export Configurabil (CSV UTF-8 BOM / JSON / Print-PDF)</h2>
-          <p>
-            Va permite selectarea din 7 seturi de date, aplicarea filtrelor specifice, alegerea exactă a
-            coloanelor prin checkbox-uri (validate prin whitelist server-side), previzualizare rapidă
-            (primele 15 rânduri + total) și descărcare în CSV (<code>;</code> sau <code>,</code> cu protecție
-            formula injection), JSON formatat sau Raport Print/PDF.
-          </p>
-        </div>
+        <div class="ca-eroare" id="exp-eroare" role="alert" hidden></div>
+
+        <section class="ca-card" aria-labelledby="titlu-exp-config">
+          <div class="ca-card-head">
+            <div>
+              <h2 id="titlu-exp-config">Export Configurabil (CSV / JSON / Print-PDF)</h2>
+              <p class="ca-card-note">
+                Alege unul dintre cele 7 seturi de date, configurează filtrele, sortarea și coloanele exacte
+                (validate server-side prin whitelist strict), previzualizează primele 15 rânduri și descarcă raportul.
+              </p>
+            </div>
+          </div>
+
+          <!-- Pas 1: Set de date + Sortare -->
+          <div class="ca-exp-top-grid">
+            <label class="ca-field ca-field-wide">
+              <span>1. Set de date</span>
+              <select id="exp-sel-set" class="ca-control"></select>
+              <small class="ca-cell-sub" id="exp-set-descriere">—</small>
+            </label>
+
+            <label class="ca-field">
+              <span>Sortare după coloană</span>
+              <select id="exp-sel-sort" class="ca-control"></select>
+            </label>
+
+            <label class="ca-field">
+              <span>Direcție sortare</span>
+              <select id="exp-sel-dir" class="ca-control">
+                <option value="desc">Descrescător (DESC)</option>
+                <option value="asc">Crescător (ASC)</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Pas 2: Filtre dinamice (specifice setului ales) -->
+          <div class="ca-exp-section">
+            <div class="ca-exp-section-head">
+              <h3>2. Filtre specifice setului ales</h3>
+              <button type="button" class="ca-btn ca-btn-sm" id="btn-exp-reset-filtre">Resetează filtre</button>
+            </div>
+            <form class="ca-filter-grid" id="form-exp-filtre" autocomplete="off"></form>
+          </div>
+
+          <!-- Pas 3: Selecție coloane (checkbox-uri + whitelist server-side) -->
+          <div class="ca-exp-section">
+            <div class="ca-exp-section-head">
+              <h3>
+                3. Coloane incluse în export
+                <span class="ca-count-badge" id="exp-col-count">0 / 0</span>
+              </h3>
+              <div class="ca-prag-actiuni">
+                <button type="button" class="ca-btn ca-btn-sm" id="btn-exp-sel-tot">Selectează tot</button>
+                <button type="button" class="ca-btn ca-btn-sm" id="btn-exp-desel-tot">Deselectează tot</button>
+              </div>
+            </div>
+            <div class="ca-col-grid" id="exp-col-grid"></div>
+          </div>
+
+          <!-- Pas 4: Previzualizare & Acțiuni descărcare -->
+          <div class="ca-filter-actions">
+            <button type="button" class="ca-btn ca-btn-primar" id="btn-exp-preview">
+              Previzualizare live (primele 15 rânduri)
+            </button>
+
+            <div class="ca-export-inline">
+              <select id="exp-csv-sep" class="ca-control ca-control-sm" aria-label="Delimitator CSV">
+                <option value=";">CSV delimitator ; (Excel RO)</option>
+                <option value=",">CSV delimitator , (Standard)</option>
+              </select>
+              <button type="button" class="ca-btn ca-btn-harta" id="btn-exp-csv">⬇ Export CSV</button>
+              <button type="button" class="ca-btn" id="btn-exp-json">⬇ Export JSON</button>
+              <button type="button" class="ca-btn" id="btn-exp-print">🖨 Print / PDF</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rezultat Previzualizare -->
+        <section class="ca-card" aria-labelledby="titlu-exp-preview">
+          <div class="ca-card-head">
+            <div>
+              <h2 id="titlu-exp-preview">
+                Previzualizare rezultate
+                <span class="ca-count-badge" id="exp-total-badge">0</span>
+              </h2>
+              <p class="ca-card-note" id="exp-preview-meta">
+                Apasă „Previzualizare live” sau schimbă setul de date pentru a verifica datele înainte de export.
+              </p>
+            </div>
+          </div>
+
+          <div class="ca-table-wrap">
+            <table class="ca-table">
+              <thead id="exp-preview-head"></thead>
+              <tbody id="exp-preview-body"></tbody>
+            </table>
+            <p class="ca-empty" id="exp-preview-gol">Nicio înregistrare pentru configurația curentă.</p>
+          </div>
+        </section>
       </section>
 
       <div class="ca-tooltip" id="ca-tooltip" hidden role="tooltip"></div>

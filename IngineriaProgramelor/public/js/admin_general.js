@@ -4,6 +4,7 @@
 // Etapa 1: Management 6 tab-uri + Tab 1 (KPI live, coadă P1 RF-019, alertă C-27, grafice SVG).
 // Etapa 2: Tab 2 (Rapoarte Avansate Inventar C-32 & C-11) + Tab 3 (Alerte Stoc & Editor Praguri Minime C-08).
 // Etapa 3: Tab 4 (Mentenanță, Downtime & Rapoarte Operator) + Tab 5 (Audit, Securitate & Integritate DB).
+// Etapa 4: Tab 6 (Export Configurabil CSV / JSON / Print-PDF).
 (function () {
   const dataset = document.body.dataset;
   const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -19,6 +20,9 @@
     mentenantaExport: dataset.mentenantaExportUrl,
     audit: dataset.auditUrl,
     auditExport: dataset.auditExportUrl,
+    exportConfig: dataset.exportConfigUrl,
+    exportPreview: dataset.exportPreviewUrl,
+    exportDescarca: dataset.exportDescarcaUrl,
     login: dataset.loginUrl || "/login",
   };
 
@@ -50,6 +54,11 @@
     dateMentenanta: null,
     auditIncarcat: false,
     dateAudit: null,
+
+    // Etapa 4 — Tab 6
+    exportIncarcat: false,
+    exportConfig: null,
+    exportSetCurent: null,
   };
 
   // Elemente DOM comune
@@ -254,7 +263,7 @@
       history.replaceState(null, "", "#" + tinta);
     }
 
-    // Încărcare la cerere (lazy) pentru Tab 2, 3, 4, 5
+    // Încărcare la cerere (lazy) pentru Tab 2, 3, 4, 5, 6
     if (tinta === "inventar" && !stare.inventarIncarcat) {
       incarcaInventar(1);
     } else if (tinta === "praguri" && !stare.praguriIncarcate) {
@@ -263,6 +272,8 @@
       incarcaMentenanta();
     } else if (tinta === "audit" && !stare.auditIncarcat) {
       incarcaAudit();
+    } else if (tinta === "export" && !stare.exportIncarcat) {
+      incarcaConfigExport();
     }
   }
 
@@ -2702,6 +2713,287 @@
   });
 
   // =========================================================================
+  // TAB 6: EXPORT CONFIGURABIL (CSV / JSON / PRINT-PDF) — ETAPA 4
+  // =========================================================================
+
+  const expEroare = document.getElementById("exp-eroare");
+  const expSelSet = document.getElementById("exp-sel-set");
+  const expSetDescriere = document.getElementById("exp-set-descriere");
+  const expSelSort = document.getElementById("exp-sel-sort");
+  const expSelDir = document.getElementById("exp-sel-dir");
+  const formExpFiltre = document.getElementById("form-exp-filtre");
+  const expColGrid = document.getElementById("exp-col-grid");
+  const expColCount = document.getElementById("exp-col-count");
+
+  async function incarcaConfigExport() {
+    expEroare.hidden = true;
+    try {
+      const date = await cereJson(RUTE.exportConfig);
+      stare.exportIncarcat = true;
+      stare.exportConfig = date;
+
+      const chei = Object.keys(date.seturi || {});
+      expSelSet.replaceChildren(
+        ...chei.map((k) => el("option", { value: k, text: date.seturi[k].titlu }))
+      );
+
+      if (chei.length > 0) {
+        selecteazaSetExport(chei[0]);
+      }
+    } catch (err) {
+      expEroare.textContent = err.message || "Configurația de export nu a putut fi încărcată.";
+      expEroare.hidden = false;
+    }
+  }
+
+  function campFiltruExport(cheie, opt) {
+    const campSelect = (label, nume, optiuni) =>
+      el(
+        "label",
+        { clasa: "ca-field" },
+        el("span", { text: label }),
+        el(
+          "select",
+          { name: nume, clasa: "ca-control" },
+          ...optiuni.map((o) => el("option", { value: o[0], text: o[1] }))
+        )
+      );
+
+    switch (cheie) {
+      case "de_la":
+        return el("label", { clasa: "ca-field" }, el("span", { text: "De la" }), el("input", { type: "date", name: "de_la", clasa: "ca-control" }));
+      case "pana_la":
+        return el("label", { clasa: "ca-field" }, el("span", { text: "Până la" }), el("input", { type: "date", name: "pana_la", clasa: "ca-control" }));
+      case "hala":
+        return campSelect("Hală", "hala", [["", "Toate halele"], ...(opt.hale || []).map((h) => [h, h])]);
+      case "id_echipament":
+        return campSelect("Echipament", "id_echipament", [["", "Toate echipamentele"], ...(opt.echipamente || []).map((e) => [String(e.id), e.eticheta])]);
+      case "prioritate":
+        return campSelect("Prioritate", "prioritate", [["", "Toate"], ["1", "P1 — Maximă"], ["2", "P2 — Medie"], ["3", "P3 — Scăzută"]]);
+      case "stadiu":
+        return campSelect("Stadiu", "stadiu", [["", "Toate stadiile"], ["nepreluata", "Nepreluată"], ["in_lucru", "În lucru"], ["in_asteptare", "În așteptare"], ["finalizata", "Finalizată"]]);
+      case "stadiu_interventie":
+        return campSelect("Stare intervenție", "stadiu_interventie", [["", "Toate stările"], ["in_lucru", "În lucru"], ["in_asteptare", "În așteptare"], ["finalizata", "Finalizată"]]);
+      case "stare_oprire":
+        return campSelect("Stare oprire", "stare_oprire", [["", "Toate"], ["activa", "Activă (oprit)"], ["inchisa", "Reluată"]]);
+      case "id_operator":
+        return campSelect("Operator", "id_operator", [["", "Toți operatorii"], ...(opt.utilizatori || []).map((u) => [String(u.id), u.nume])]);
+      case "id_mecanic":
+        return campSelect("Mecanic", "id_mecanic", [["", "Toți mecanicii"], ...(opt.utilizatori || []).map((u) => [String(u.id), u.nume])]);
+      case "id_utilizator":
+        return campSelect("Utilizator", "id_utilizator", [["", "Toți utilizatorii"], ...(opt.utilizatori || []).map((u) => [String(u.id), u.nume])]);
+      case "categorie":
+        return campSelect("Categorie", "categorie", [["", "Toate categoriile"], ...(opt.categorii || []).map((c) => [c, c])]);
+      case "rotomat":
+        return campSelect("Rotomat", "rotomat", [["", "Toate rotomatele"], ...(opt.rotomate || []).map((r) => [r, `Rotomat ${r}`])]);
+      case "stare":
+        return campSelect("Stare stoc", "stare", [["", "Toate stările"], ["utilizabila", "Utilizabilă"], ["defecta", "Defectă"], ["de_verificat", "De verificat"]]);
+      case "tip":
+        return campSelect("Tip mișcare", "tip", [["", "Toate tipurile"], ["receptie", "Recepție"], ["eliberare", "Eliberare"], ["corectie", "Corecție"], ["eliminare", "Eliminare"], ["reintroducere", "Reintroducere"]]);
+      case "rol":
+        return campSelect("Rol", "rol", [["", "Toate rolurile"], ...(opt.roluri || []).map((r) => [r.cod, r.eticheta])]);
+      case "departament":
+        return campSelect("Departament", "departament", [["", "Toate departamentele"], ...(opt.departamente || []).map((d) => [d, d])]);
+      case "activ":
+        return campSelect("Stare cont", "activ", [["", "Toate"], ["1", "Doar active"], ["0", "Doar dezactivate"]]);
+      case "tip_securitate":
+        return campSelect("Tip eveniment", "tip_securitate", [["", "Toate tipurile"], ["autentificare", "Autentificare"], ["cerere_cont", "Cerere cont"], ["cerere_resetare", "Cerere resetare"], ["link_resetare", "Link resetare"], ["schimbare_parola", "Schimbare parolă"]]);
+      case "reusita":
+        return campSelect("Rezultat", "reusita", [["", "Toate"], ["1", "Reușită"], ["0", "Eșuată"]]);
+      case "sub_prag":
+        return el("label", { clasa: "ca-toggle" }, el("input", { type: "checkbox", name: "sub_prag", value: "1" }), el("span", { text: "Doar sub prag minim" }));
+      case "include_arhivate":
+        return el("label", { clasa: "ca-toggle" }, el("input", { type: "checkbox", name: "include_arhivate", value: "1" }), el("span", { text: "Include arhivate" }));
+      case "cautare":
+        return el("label", { clasa: "ca-field ca-field-wide" }, el("span", { text: "Căutare text" }), el("input", { type: "search", name: "cautare", clasa: "ca-control", placeholder: "Filtrează după cuvinte cheie…" }));
+      default:
+        return null;
+    }
+  }
+
+  function actualizeazaContorColoaneExport() {
+    const toate = expColGrid.querySelectorAll('input[type="checkbox"]');
+    const bifate = expColGrid.querySelectorAll('input[type="checkbox"]:checked');
+    expColCount.textContent = `${bifate.length} / ${toate.length}`;
+    expColCount.className = "ca-count-badge" + (bifate.length === 0 ? " alert" : "");
+  }
+
+  function selecteazaSetExport(cheieSet) {
+    const cfg = stare.exportConfig;
+    if (!cfg || !cfg.seturi || !cfg.seturi[cheieSet]) {
+      return;
+    }
+
+    stare.exportSetCurent = cheieSet;
+    const def = cfg.seturi[cheieSet];
+    expSelSet.value = cheieSet;
+    expSetDescriere.textContent = def.descriere;
+
+    // Sortare permisă
+    const sortabile = (def.coloane || []).filter((c) => c.sortabila);
+    expSelSort.replaceChildren(
+      ...sortabile.map((c) => el("option", { value: c.cheie, text: c.eticheta }))
+    );
+    if (def.sort_implicit?.coloana) {
+      expSelSort.value = def.sort_implicit.coloana;
+    }
+    expSelDir.value = def.sort_implicit?.directie || "desc";
+
+    // Filtre dinamice specifice setului
+    const noduriFiltre = (def.filtre || [])
+      .map((f) => campFiltruExport(f, cfg.optiuni || {}))
+      .filter((n) => n !== null);
+    formExpFiltre.replaceChildren(...noduriFiltre);
+
+    // Checkbox-uri coloane (toate bifate implicit)
+    const noduriCol = (def.coloane || []).map((c) => {
+      const cb = el("input", { type: "checkbox", value: c.cheie, checked: true });
+      const item = el("label", { clasa: "ca-col-item selectat" }, cb, el("span", { text: c.eticheta }));
+      cb.addEventListener("change", () => {
+        item.classList.toggle("selectat", cb.checked);
+        actualizeazaContorColoaneExport();
+      });
+      return item;
+    });
+    expColGrid.replaceChildren(...noduriCol);
+    actualizeazaContorColoaneExport();
+
+    previzualizeazaExport();
+  }
+
+  function coloaneSelectateExport() {
+    return Array.from(expColGrid.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+  }
+
+  function construiesteParametriExport() {
+    const coloane = coloaneSelectateExport();
+    if (coloane.length === 0) {
+      expEroare.textContent = "Selectează cel puțin o coloană înainte de previzualizare sau export.";
+      expEroare.hidden = false;
+      return null;
+    }
+
+    expEroare.hidden = true;
+    const params = new URLSearchParams();
+    params.set("set", stare.exportSetCurent);
+    params.set("coloane", coloane.join(","));
+    if (expSelSort.value) {
+      params.set("sort_by", expSelSort.value);
+    }
+    params.set("sort_dir", expSelDir.value);
+
+    const fd = new FormData(formExpFiltre);
+    for (const [k, v] of fd.entries()) {
+      const val = String(v).trim();
+      if (val !== "") {
+        params.set(k, val);
+      }
+    }
+
+    return params;
+  }
+
+  async function previzualizeazaExport() {
+    const params = construiesteParametriExport();
+    if (!params) {
+      return;
+    }
+
+    const btn = document.getElementById("btn-exp-preview");
+    btn.disabled = true;
+
+    try {
+      const date = await cereJson(`${RUTE.exportPreview}?${params.toString()}`);
+
+      document.getElementById("exp-total-badge").textContent = String(date.total);
+      document.getElementById("exp-preview-meta").textContent =
+        `${date.titlu} · Total: ${date.total} înregistrări (afișate primele ${date.afisate}) · Filtre: ${date.rezumat_filtre}`;
+
+      const thead = document.getElementById("exp-preview-head");
+      const tbody = document.getElementById("exp-preview-body");
+      const gol = document.getElementById("exp-preview-gol");
+
+      thead.replaceChildren(
+        el("tr", {}, ...(date.coloane || []).map((c) => el("th", { text: c.eticheta })))
+      );
+
+      if (!date.randuri || date.randuri.length === 0) {
+        tbody.replaceChildren();
+        gol.hidden = false;
+      } else {
+        gol.hidden = true;
+        tbody.replaceChildren(
+          ...date.randuri.map((r) =>
+            el(
+              "tr",
+              {},
+              ...(date.coloane || []).map((c) => el("td", { text: r[c.cheie] === null || r[c.cheie] === undefined ? "" : String(r[c.cheie]) }))
+            )
+          )
+        );
+      }
+    } catch (err) {
+      expEroare.textContent = err.message || "Previzualizarea nu a putut fi încărcată.";
+      expEroare.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function executaDescarcareExport(format) {
+    const params = construiesteParametriExport();
+    if (!params) {
+      return;
+    }
+
+    params.set("format", format);
+    if (format === "csv") {
+      params.set("delimitator", document.getElementById("exp-csv-sep").value);
+    }
+
+    const url = `${RUTE.exportDescarca}?${params.toString()}`;
+    if (format === "print") {
+      window.open(url, "_blank", "noopener");
+    } else {
+      window.location.href = url;
+    }
+  }
+
+  // Evenimente Tab 6
+  expSelSet.addEventListener("change", () => selecteazaSetExport(expSelSet.value));
+
+  document.getElementById("btn-exp-reset-filtre").addEventListener("click", () => {
+    formExpFiltre.reset();
+    previzualizeazaExport();
+  });
+
+  document.getElementById("btn-exp-sel-tot").addEventListener("click", () => {
+    expColGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.checked = true;
+      cb.closest(".ca-col-item")?.classList.add("selectat");
+    });
+    actualizeazaContorColoaneExport();
+  });
+
+  document.getElementById("btn-exp-desel-tot").addEventListener("click", () => {
+    expColGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.checked = false;
+      cb.closest(".ca-col-item")?.classList.remove("selectat");
+    });
+    actualizeazaContorColoaneExport();
+  });
+
+  formExpFiltre.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    previzualizeazaExport();
+  });
+
+  document.getElementById("btn-exp-preview").addEventListener("click", () => previzualizeazaExport());
+  document.getElementById("btn-exp-csv").addEventListener("click", () => executaDescarcareExport("csv"));
+  document.getElementById("btn-exp-json").addEventListener("click", () => executaDescarcareExport("json"));
+  document.getElementById("btn-exp-print").addEventListener("click", () => executaDescarcareExport("print"));
+
+  // =========================================================================
   // EVENIMENTE GLOBALE & POLLING
   // =========================================================================
 
@@ -2741,6 +3033,8 @@
       incarcaMentenanta();
     } else if (stare.tabActiv === "audit") {
       incarcaAudit();
+    } else if (stare.tabActiv === "export") {
+      previzualizeazaExport();
     } else {
       incarcaTablou();
     }
