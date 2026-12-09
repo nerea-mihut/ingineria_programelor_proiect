@@ -1,17 +1,20 @@
 "use strict";
 
 const pagina = document.body.dataset;
+const esteMecanic = pagina.esteMecanic === "1";
 const rute = {
     date: pagina.date,
-    actualizeaza: pagina.actualizeaza,
+    actualizeaza: pagina.actualizeaza || "",
     preia: pagina.preia,
     stare: pagina.stare,
     finalizeaza: pagina.finalizeaza,
     piese: pagina.piese,
-    preda: pagina.preda,
+    preda: pagina.preda || "",
     login: pagina.login,
     deconectare: pagina.deconectare,
 };
+const poateModifica = !esteMecanic && Boolean(rute.actualizeaza);
+const poatePreda = !esteMecanic && Boolean(rute.preda);
 const token = document.querySelector('meta[name="csrf-token"]').content;
 
 const STADII = {
@@ -559,8 +562,8 @@ function cardSesizare(s) {
         );
     }
 
-    // Schimbarea responsabilului (doar pentru sesizari deja preluate).
-    if (s.stadiu !== "nepreluata") {
+    // Schimbarea responsabilului (doar pentru sesizari deja preluate; ascunsa pentru mecanic).
+    if (poatePreda && s.stadiu !== "nepreluata") {
         const select = el(
             "select",
             { "aria-label": "Mecanic nou" },
@@ -722,7 +725,9 @@ function continutFereastra(e) {
         e.sesizari.forEach((s) => continut.push(cardSesizare(s)));
     }
 
-    continut.push(sectiuneModificare(e));
+    if (poateModifica) {
+        continut.push(sectiuneModificare(e));
+    }
 
     document.getElementById("dlg-corp").replaceChildren(...continut);
 }

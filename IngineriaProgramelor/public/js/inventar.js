@@ -3,19 +3,22 @@
 // Inventar de piese (administratorul de departament Mentenanta).
 // Datele vin de la server; aici se afiseaza tabelul si se trimit operatiile.
 const pagina = document.body.dataset;
+const esteMecanic = pagina.esteMecanic === "1";
 const token = document.querySelector('meta[name="csrf-token"]').content;
 
 const rute = {
     date: pagina.date,
-    adauga: pagina.adauga,
-    actualizeaza: pagina.actualizeaza,
-    arhiveaza: pagina.arhiveaza,
+    adauga: pagina.adauga || "",
+    actualizeaza: pagina.actualizeaza || "",
+    arhiveaza: pagina.arhiveaza || "",
     stoc: pagina.stoc,
-    istoric: pagina.istoric,
-    raport: pagina.raport,
+    istoric: pagina.istoric || "",
+    raport: pagina.raport || "",
     login: pagina.login,
     deconectare: pagina.deconectare,
 };
+const poateAdministraPiese = !esteMecanic && Boolean(rute.adauga && rute.actualizeaza && rute.arhiveaza);
+const poateIstoric = !esteMecanic && Boolean(rute.istoric);
 
 const ETICHETE_STARE = {
     utilizabila: "Utilizabilă",
@@ -169,7 +172,7 @@ function populeazaStari() {
         selector.value = ales;
     }
 
-    if (cantitatiInitiale.children.length !== stare.stari.length) {
+    if (cantitatiInitiale && cantitatiInitiale.children.length !== stare.stari.length) {
         cantitatiInitiale.replaceChildren(
             ...stare.stari.map((valoare) =>
                 el(
@@ -262,7 +265,9 @@ function randArticol(articol) {
             "td",
             { clasa: "actiuni" },
             el("button", { type: "button", clasa: "btn btn-mic", text: "Stoc", onclick: () => deschideStoc(articol.id) }),
-            el("button", { type: "button", clasa: "btn btn-mic", text: "Editează", onclick: () => deschideEditare(articol.id) })
+            poateAdministraPiese
+                ? el("button", { type: "button", clasa: "btn btn-mic", text: "Editează", onclick: () => deschideEditare(articol.id) })
+                : null
         )
     );
 }
@@ -275,7 +280,7 @@ function deseneaza() {
 
     if (vizibile.length === 0) {
         mesajGol.textContent = stare.articole.length === 0
-            ? "Nu există piese în inventar. Adaugă prima piesă."
+            ? (poateAdministraPiese ? "Nu există piese în inventar. Adaugă prima piesă." : "Nu există piese în inventar.")
             : "Nicio piesă nu corespunde căutării.";
         mesajGol.hidden = false;
     } else {
@@ -286,8 +291,14 @@ function deseneaza() {
 }
 
 function populeazaCategorii() {
+    const listaCategorii = document.getElementById("lista-categorii");
+
+    if (!listaCategorii) {
+        return;
+    }
+
     const categorii = [...new Set(stare.articole.map((a) => a.categorie))].sort();
-    document.getElementById("lista-categorii").replaceChildren(...categorii.map((c) => el("option", { value: c })));
+    listaCategorii.replaceChildren(...categorii.map((c) => el("option", { value: c })));
 }
 
 // ----- Adaugare / editare -----
@@ -344,64 +355,68 @@ function stocInitial() {
     );
 }
 
-formArticol.addEventListener("submit", async (eveniment) => {
-    eveniment.preventDefault();
+if (poateAdministraPiese && formArticol) {
+    formArticol.addEventListener("submit", async (eveniment) => {
+        eveniment.preventDefault();
 
-    const campuri = formArticol.elements;
-    const baza = {
-        denumire: campuri.denumire.value,
-        producator: campuri.producator.value,
-        categorie: campuri.categorie.value,
-        prag_minim: Number(campuri.prag_minim.value),
-    };
+        const campuri = formArticol.elements;
+        const baza = {
+            denumire: campuri.denumire.value,
+            producator: campuri.producator.value,
+            categorie: campuri.categorie.value,
+            prag_minim: Number(campuri.prag_minim.value),
+        };
 
-    ascundeMesaj(mesajArticol);
-    blocheaza(formArticol, true);
+        ascundeMesaj(mesajArticol);
+        blocheaza(formArticol, true);
 
-    try {
-        if (modEditare) {
-            await cere(rute.actualizeaza, { ...baza, id_articol: articolCurent.id });
-        } else {
-            await cere(rute.adauga, {
-                ...baza,
-                cod: campuri.cod.value,
-                hala: campuri.hala.value,
-                rotomat: campuri.rotomat.value,
-                raft: campuri.raft.value,
-                stoc_initial: stocInitial(),
-            });
+        try {
+            if (modEditare) {
+                await cere(rute.actualizeaza, { ...baza, id_articol: articolCurent.id });
+            } else {
+                await cere(rute.adauga, {
+                    ...baza,
+                    cod: campuri.cod.value,
+                    hala: campuri.hala.value,
+                    rotomat: campuri.rotomat.value,
+                    raft: campuri.raft.value,
+                    stoc_initial: stocInitial(),
+                });
+            }
+
+            dlgArticol.close();
+            await incarca();
+            anunta(modEditare ? "Piesa a fost actualizată." : "Piesa a fost adăugată.");
+        } catch (eroare) {
+            mesajForm(mesajArticol, eroare.message, "eroare");
+        } finally {
+            blocheaza(formArticol, false);
+        }
+    });
+}
+
+if (poateAdministraPiese && btnArhiveaza) {
+    btnArhiveaza.addEventListener("click", async () => {
+        if (!articolCurent) {
+            return;
         }
 
-        dlgArticol.close();
-        await incarca();
-        anunta(modEditare ? "Piesa a fost actualizată." : "Piesa a fost adăugată.");
-    } catch (eroare) {
-        mesajForm(mesajArticol, eroare.message, "eroare");
-    } finally {
-        blocheaza(formArticol, false);
-    }
-});
+        const arhivare = !articolCurent.arhivat;
 
-btnArhiveaza.addEventListener("click", async () => {
-    if (!articolCurent) {
-        return;
-    }
+        if (arhivare && !window.confirm("Arhivezi piesa " + articolCurent.cod + "? Istoricul rămâne păstrat.")) {
+            return;
+        }
 
-    const arhivare = !articolCurent.arhivat;
-
-    if (arhivare && !window.confirm("Arhivezi piesa " + articolCurent.cod + "? Istoricul rămâne păstrat.")) {
-        return;
-    }
-
-    try {
-        const raspuns = await cere(rute.arhiveaza, { id_articol: articolCurent.id, arhivat: arhivare });
-        dlgArticol.close();
-        await incarca();
-        anunta(raspuns.mesaj);
-    } catch (eroare) {
-        mesajForm(mesajArticol, eroare.message, "eroare");
-    }
-});
+        try {
+            const raspuns = await cere(rute.arhiveaza, { id_articol: articolCurent.id, arhivat: arhivare });
+            dlgArticol.close();
+            await incarca();
+            anunta(raspuns.mesaj);
+        } catch (eroare) {
+            mesajForm(mesajArticol, eroare.message, "eroare");
+        }
+    });
+}
 
 // ----- Stoc -----
 
@@ -442,6 +457,10 @@ function deseneazaStoc() {
 }
 
 function actualizeazaOptiuni() {
+    if (esteMecanic) {
+        formStoc.elements.operatie.value = "scadere";
+    }
+
     const operatie = formStoc.elements.operatie.value;
     const selector = formStoc.elements.pozitie;
     const anterior = selector.value;
@@ -455,7 +474,7 @@ function actualizeazaOptiuni() {
         })
     );
 
-    if (operatie === "receptie") {
+    if (!esteMecanic && operatie === "receptie") {
         optiuni.push(el("option", { value: "nou", text: "+ Poziție nouă (completezi hala, rotomatul, raftul și starea)" }));
     }
 
@@ -465,8 +484,8 @@ function actualizeazaOptiuni() {
         selector.value = anterior;
     }
 
-    blocNou.hidden = selector.value !== "nou";
-    indiciuMotiv.textContent = operatie === "receptie" ? "(opțional la recepție)" : "(obligatoriu)";
+    blocNou.hidden = esteMecanic || selector.value !== "nou";
+    indiciuMotiv.textContent = (!esteMecanic && operatie === "receptie") ? "(opțional la recepție)" : "(obligatoriu)";
 }
 
 formStoc.elements.operatie.addEventListener("change", actualizeazaOptiuni);
@@ -618,75 +637,83 @@ async function incarcaIstoric(pagina = 1) {
     }
 }
 
-document.getElementById("btn-istoric").addEventListener("click", () => {
-    dlgIstoric.showModal();
-    incarcaIstoric(1);
-});
+const btnIstoric = document.getElementById("btn-istoric");
 
-formIstoric.addEventListener("submit", (eveniment) => {
-    eveniment.preventDefault();
-    incarcaIstoric(1);
-});
-
-// Perioade rapide: un singur apasat, fara sa scrii date.
-chipuri.forEach((chip) => {
-    chip.addEventListener("click", () => {
-        const valoare = chip.dataset.perioada;
-        const campuri = formIstoric.elements;
-
-        if (valoare === "tot") {
-            campuri.de_la.value = "";
-            campuri.pana_la.value = "";
-        } else {
-            campuri.de_la.value = dataLocala(Number(valoare));
-            campuri.pana_la.value = dataLocala(0);
-        }
-
-        marcheazaChip(valoare);
+if (poateIstoric && btnIstoric && dlgIstoric && formIstoric) {
+    btnIstoric.addEventListener("click", () => {
+        dlgIstoric.showModal();
         incarcaIstoric(1);
     });
-});
 
-btnFiltre.addEventListener("click", () => {
-    panouFiltre.hidden = !panouFiltre.hidden;
-    btnFiltre.setAttribute("aria-expanded", String(!panouFiltre.hidden));
-    btnFiltre.textContent = panouFiltre.hidden ? "Filtre ▾" : "Filtre ▴";
-});
-
-["de_la", "pana_la"].forEach((nume) => {
-    formIstoric.elements[nume].addEventListener("change", () => {
-        marcheazaChip(null);
+    formIstoric.addEventListener("submit", (eveniment) => {
+        eveniment.preventDefault();
         incarcaIstoric(1);
     });
-});
 
-formIstoric.elements.tip.addEventListener("change", () => incarcaIstoric(1));
+    // Perioade rapide: un singur apasat, fara sa scrii date.
+    chipuri.forEach((chip) => {
+        chip.addEventListener("click", () => {
+            const valoare = chip.dataset.perioada;
+            const campuri = formIstoric.elements;
 
-let timerIstoric = null;
+            if (valoare === "tot") {
+                campuri.de_la.value = "";
+                campuri.pana_la.value = "";
+            } else {
+                campuri.de_la.value = dataLocala(Number(valoare));
+                campuri.pana_la.value = dataLocala(0);
+            }
 
-formIstoric.elements.cautare.addEventListener("input", () => {
-    clearTimeout(timerIstoric);
-    timerIstoric = setTimeout(() => incarcaIstoric(1), 300);
-});
+            marcheazaChip(valoare);
+            incarcaIstoric(1);
+        });
+    });
 
-btnInapoi.addEventListener("click", () => incarcaIstoric(istoric.pagina - 1));
-btnInainte.addEventListener("click", () => incarcaIstoric(istoric.pagina + 1));
+    btnFiltre.addEventListener("click", () => {
+        panouFiltre.hidden = !panouFiltre.hidden;
+        btnFiltre.setAttribute("aria-expanded", String(!panouFiltre.hidden));
+        btnFiltre.textContent = panouFiltre.hidden ? "Filtre ▾" : "Filtre ▴";
+    });
 
-// Raportul se descarca cu EXACT filtrele active in fereastra.
-btnRaport.addEventListener("click", () => {
-    const parametri = filtreIstoric().toString();
+    ["de_la", "pana_la"].forEach((nume) => {
+        formIstoric.elements[nume].addEventListener("change", () => {
+            marcheazaChip(null);
+            incarcaIstoric(1);
+        });
+    });
 
-    window.location.href = rute.raport + (parametri ? "?" + parametri : "");
+    formIstoric.elements.tip.addEventListener("change", () => incarcaIstoric(1));
 
-    btnRaport.textContent = "Se descarcă…";
-    setTimeout(() => {
-        btnRaport.textContent = "⬇ Descarcă raport";
-    }, 2500);
-});
+    let timerIstoric = null;
+
+    formIstoric.elements.cautare.addEventListener("input", () => {
+        clearTimeout(timerIstoric);
+        timerIstoric = setTimeout(() => incarcaIstoric(1), 300);
+    });
+
+    btnInapoi.addEventListener("click", () => incarcaIstoric(istoric.pagina - 1));
+    btnInainte.addEventListener("click", () => incarcaIstoric(istoric.pagina + 1));
+
+    // Raportul se descarca cu EXACT filtrele active in fereastra.
+    btnRaport.addEventListener("click", () => {
+        const parametri = filtreIstoric().toString();
+
+        window.location.href = rute.raport + (parametri ? "?" + parametri : "");
+
+        btnRaport.textContent = "Se descarcă…";
+        setTimeout(() => {
+            btnRaport.textContent = "⬇ Descarcă raport";
+        }, 2500);
+    });
+}
 
 // ----- Evenimente generale -----
 
-document.getElementById("btn-adauga").addEventListener("click", deschideAdaugare);
+const btnAdauga = document.getElementById("btn-adauga");
+
+if (poateAdministraPiese && btnAdauga) {
+    btnAdauga.addEventListener("click", deschideAdaugare);
+}
 
 cautare.addEventListener("input", () => {
     stare.filtru = cautare.value.trim();
@@ -702,7 +729,7 @@ document.querySelectorAll("[data-inchide]").forEach((buton) => {
     buton.addEventListener("click", () => buton.closest("dialog").close());
 });
 
-[dlgArticol, dlgStoc].forEach((dialog) => {
+[dlgArticol, dlgStoc].filter(Boolean).forEach((dialog) => {
     dialog.addEventListener("click", (eveniment) => {
         if (eveniment.target === dialog) {
             dialog.close();

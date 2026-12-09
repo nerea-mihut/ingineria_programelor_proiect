@@ -8,17 +8,23 @@
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <script src="{{ asset('js/inventar.js') }}?v=6" defer></script>
+    <script src="{{ asset('js/inventar.js') }}?v=7" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
+@php
+    $esteMecanic = ($utilizator['rol'] ?? '') === 'mecanic';
+@endphp
 <body
+    data-este-mecanic="{{ $esteMecanic ? '1' : '0' }}"
     data-date="{{ route('inventar-date', [], false) }}"
+    @unless($esteMecanic)
     data-adauga="{{ route('inventar-adauga', [], false) }}"
     data-actualizeaza="{{ route('inventar-actualizeaza', [], false) }}"
     data-arhiveaza="{{ route('inventar-arhiveaza', [], false) }}"
-    data-stoc="{{ route('inventar-stoc', [], false) }}"
     data-istoric="{{ route('inventar-istoric', [], false) }}"
     data-raport="{{ route('inventar-raport', [], false) }}"
+    @endunless
+    data-stoc="{{ route('inventar-stoc', [], false) }}"
     data-login="{{ route('login', [], false) }}"
     data-deconectare="{{ route('deconectare', [], false) }}">
 
@@ -40,12 +46,18 @@
         <section class="titlu-pagina">
             <div>
                 <h1>Inventar piese</h1>
-                <p>Vezi stocul, adaugi piese noi și ajustezi cantitățile. Fiecare modificare rămâne în istoric.</p>
+                @if($esteMecanic)
+                    <p>Vezi stocul și scazi piesele folosite. Fiecare modificare rămâne în istoric.</p>
+                @else
+                    <p>Vezi stocul, adaugi piese noi și ajustezi cantitățile. Fiecare modificare rămâne în istoric.</p>
+                @endif
             </div>
-            <div class="butoane-titlu">
-                <button type="button" class="btn btn-secundar" id="btn-istoric">Istoric și raport</button>
-                <button type="button" class="btn btn-primar" id="btn-adauga">+ Adaugă piesă</button>
-            </div>
+            @unless($esteMecanic)
+                <div class="butoane-titlu">
+                    <button type="button" class="btn btn-secundar" id="btn-istoric">Istoric și raport</button>
+                    <button type="button" class="btn btn-primar" id="btn-adauga">+ Adaugă piesă</button>
+                </div>
+            @endunless
         </section>
 
         <section class="unelte">
@@ -84,6 +96,7 @@
 
     <datalist id="lista-hale"></datalist>
 
+    @unless($esteMecanic)
     <!-- Adaugare / editare piesa -->
     <dialog id="dlg-articol" class="dialog">
         <form id="form-articol">
@@ -137,6 +150,7 @@
             </footer>
         </form>
     </dialog>
+    @endunless
 
     <!-- Stoc: adaugare / scadere -->
     <dialog id="dlg-stoc" class="dialog lat">
@@ -165,9 +179,13 @@
             <div class="grila">
                 <label class="camp">Operație
                     <select name="operatie">
+                        @unless($esteMecanic)
                         <option value="receptie">Adaugă piese (recepție)</option>
+                        @endunless
                         <option value="scadere">Scade piese (corecție)</option>
+                        @unless($esteMecanic)
                         <option value="eliminare">Elimină din stoc (piese defecte)</option>
+                        @endunless
                     </select>
                 </label>
                 <label class="camp">Cantitate
@@ -193,8 +211,8 @@
                 </label>
             </div>
 
-            <label class="camp">Motiv <span class="indiciu" id="indiciu-motiv">(opțional la recepție)</span>
-                <input name="motiv" maxlength="255" autocomplete="off" placeholder="De exemplu: livrare nouă, piesă ruptă, inventariere">
+            <label class="camp">Motiv <span class="indiciu" id="indiciu-motiv">{{ $esteMecanic ? '(obligatoriu)' : '(opțional la recepție)' }}</span>
+                <input name="motiv" maxlength="255" autocomplete="off" placeholder="{{ $esteMecanic ? 'De exemplu: piesă folosită la intervenție' : 'De exemplu: livrare nouă, piesă ruptă, inventariere' }}">
             </label>
 
             <p class="mesaj-form" id="mesaj-stoc" role="alert" hidden></p>
@@ -207,6 +225,7 @@
         </form>
     </dialog>
 
+    @unless($esteMecanic)
     <!-- Istoric inventar + raport (pagina mare, butoane sus) -->
     <dialog id="dlg-istoric" class="ecran-intreg">
         <form id="form-istoric">
@@ -279,6 +298,7 @@
             </div>
         </form>
     </dialog>
+    @endunless
 
     <div class="anunt" id="anunt" role="status" aria-live="polite"></div>
 </body>

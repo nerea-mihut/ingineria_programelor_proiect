@@ -8,17 +8,23 @@
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/echipamente.css') }}?v=8">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <script src="{{ asset('js/echipamente.js') }}?v=8" defer></script>
+    <script src="{{ asset('js/echipamente.js') }}?v=9" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
+@php
+    $esteMecanic = ($utilizator['rol'] ?? '') === 'mecanic';
+@endphp
 <body
+    data-este-mecanic="{{ $esteMecanic ? '1' : '0' }}"
     data-date="{{ route('echipamente-date', [], false) }}"
+    @unless($esteMecanic)
     data-actualizeaza="{{ route('echipamente-actualizeaza', [], false) }}"
+    data-preda="{{ route('echipamente-preda', [], false) }}"
+    @endunless
     data-preia="{{ route('mentenanta-sesizari-preia', [], false) }}"
     data-stare="{{ route('mentenanta-sesizari-stare', [], false) }}"
     data-finalizeaza="{{ route('mentenanta-sesizari-finalizeaza', [], false) }}"
     data-piese="{{ route('mentenanta-sesizari-piese', [], false) }}"
-    data-preda="{{ route('echipamente-preda', [], false) }}"
     data-login="{{ route('login', [], false) }}"
     data-deconectare="{{ route('deconectare', [], false) }}">
 
@@ -40,10 +46,16 @@
         <section class="titlu-pagina">
             <div>
                 <h1>Echipamente</h1>
-                <p>Toate echipamentele, cu culoarea stării lor. Filtrele de sus arată aceleași culori. Apasă pe un echipament pentru detalii, preluare, marcare ca reparat cu piesele folosite, schimbarea responsabilului și modificare.</p>
+                @if($esteMecanic)
+                    <p>Toate echipamentele, cu culoarea stării lor. Filtrele de sus arată aceleași culori. Apasă pe un echipament pentru detalii, preluare, punere în așteptare și marcare ca reparat cu piesele folosite.</p>
+                @else
+                    <p>Toate echipamentele, cu culoarea stării lor. Filtrele de sus arată aceleași culori. Apasă pe un echipament pentru detalii, preluare, marcare ca reparat cu piesele folosite, schimbarea responsabilului și modificare.</p>
+                @endif
             </div>
             <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-                <a class="btn btn-secundar" href="{{ route('istoric-echipamente') }}">Istoric echipamente</a>
+                @unless($esteMecanic)
+                    <a class="btn btn-secundar" href="{{ route('istoric-echipamente') }}">Istoric echipamente</a>
+                @endunless
                 <span class="actualizare" id="actualizare" role="status"></span>
             </div>
         </section>

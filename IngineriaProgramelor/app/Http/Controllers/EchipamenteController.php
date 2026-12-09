@@ -31,6 +31,7 @@ class EchipamenteController extends Controller
     {
         try {
             $idCurent = (int) $request->user()->id_utilizator;
+            $esteMecanic = $this->esteMecanic($request);
 
             $echipamente = DB::table('echipament')
                 ->orderBy('prioritate')
@@ -136,19 +137,22 @@ class EchipamenteController extends Controller
             }
 
             // Mecanicii (si administratorii de mentenanta, care lucreaza ca mecanici) cui li se poate preda o interventie.
-            $mecanici = DB::select("
-                SELECT u.id_utilizator AS id, u.nume_complet AS nume
-                FROM utilizator u
-                JOIN rol r ON r.id_rol = u.id_rol
-                WHERE u.activ = 1
-                  AND (LOWER(r.denumire) = 'mecanic'
-                       OR (LOWER(r.denumire) = 'administrator_departament' AND u.departament = 'Mentenanță'))
-                ORDER BY u.nume_complet
-            ");
+            $mecanici = $esteMecanic
+                ? []
+                : DB::select("
+                    SELECT u.id_utilizator AS id, u.nume_complet AS nume
+                    FROM utilizator u
+                    JOIN rol r ON r.id_rol = u.id_rol
+                    WHERE u.activ = 1
+                      AND (LOWER(r.denumire) = 'mecanic'
+                           OR (LOWER(r.denumire) = 'administrator_departament' AND u.departament = 'Mentenanță'))
+                    ORDER BY u.nume_complet
+                ");
 
             return response()
                 ->json([
                     'succes' => true,
+                    'este_mecanic' => $esteMecanic,
                     'echipamente' => $rezultat,
                     'mecanici' => array_map(fn ($m) => ['id' => (int) $m->id, 'nume' => $m->nume], $mecanici),
                 ])
@@ -164,6 +168,10 @@ class EchipamenteController extends Controller
     // Seteaza prioritatea si daca echipamentul este activ.
     public function actualizeaza(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să modifici echipamentele.');
+        }
+
         $validator = Validator::make($request->all(), [
             'id_echipament' => ['required', 'integer', 'min:1'],
             'prioritate' => ['required', 'integer', 'between:1,3'],
@@ -206,6 +214,10 @@ class EchipamenteController extends Controller
     // Schimba mecanicul responsabil de o interventie. Se salveaza in istoric ca "predare".
     public function preda(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să schimbi responsabilul.');
+        }
+
         $validator = Validator::make($request->all(), [
             'id_sesizare' => ['required', 'integer', 'min:1'],
             'id_mecanic_nou' => ['required', 'integer', 'min:1'],
@@ -278,6 +290,11 @@ class EchipamenteController extends Controller
             'succes' => true,
             'mesaj' => "Sesizarea #{$idSesizare} a fost predată lui {$numeNou}.",
         ]);
+    }
+
+    private function esteMecanic(Request $request): bool
+    {
+        return ($request->user()?->date()['rol'] ?? '') === 'mecanic';
     }
 
     private function eroare(int $cod, string $mesaj): JsonResponse
