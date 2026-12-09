@@ -17,7 +17,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Raportare defecțiune · M.E.S.H.</title>
 
-    <link rel="stylesheet" href="{{ asset('css/operator.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/operator.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
     <script src="{{ asset('js/comun.js') }}" defer></script>
     <script src="{{ asset('js/operator.js') }}?v=1" defer></script>
@@ -36,6 +36,11 @@
                 <span>Mentenanță, Erori, Stocuri, Hală</span>
             </div>
         </div>
+
+        <nav class="legaturi-operator" aria-label="Navigare operator">
+            <a href="{{ route('raportare-defectiune') }}" class="{{ request()->routeIs('raportare-defectiune') ? 'activ' : '' }}">Raportare defecțiune</a>
+            <a href="{{ route('operator.reluare.index') }}" class="{{ request()->routeIs('operator.reluare.*') ? 'activ' : '' }}">Reluarea activității</a>
+        </nav>
 
         <!-- Deconectarea se face din meniul din stânga sus; butonul rămâne ascuns. -->
         <button type="button" id="btn-deconectare" hidden>Deconectare</button>

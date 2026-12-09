@@ -1,0 +1,129 @@
+/* Pagina „Reluarea activității” pentru operatori. */
+
+.flash {
+    margin-bottom: 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid;
+    border-radius: 0.7rem;
+    font-weight: 600;
+}
+
+.flash-succes {
+    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+}
+
+.flash-eroare {
+    border-color: rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+}
+
+#filter-stare {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 230px;
+}
+
+.stare-badge {
+    display: inline-block;
+    padding: 0.22rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.stare-in_asteptare {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+}
+
+.stare-in_lucru {
+    border-color: rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+.stare-finalizata {
+    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+}
+
+.detalii-interventie {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.86rem;
+    line-height: 1.35;
+}
+
+.reluare-dropdown-row td {
+    border-top: 1px solid rgba(255, 138, 31, 0.25);
+    background: rgba(255, 138, 31, 0.07);
+}
+
+.reluare-inline-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+}
+
+.reluare-inline-form > label {
+    color: var(--estompat);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.reluare-inline-form input[type="datetime-local"] {
+    flex: 0 1 240px;
+    width: auto;
+    padding: 0.6rem 0.8rem;
+    color: var(--text);
+    background: var(--fundal);
+    border: 1px solid var(--contur);
+    border-radius: 0.65rem;
+    font: inherit;
+}
+
+.reluare-actiuni {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.eroare-reluare {
+    flex: 1 1 100%;
+    margin: 0;
+    color: #fca5a5;
+    font-size: 0.85rem;
+}
+
+.is-hidden {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .reluare-inline-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .reluare-inline-form input[type="datetime-local"] {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .reluare-actiuni {
+        width: 100%;
+    }
+
+    .reluare-actiuni .btn {
+        flex: 1 1 auto;
+    }
+}

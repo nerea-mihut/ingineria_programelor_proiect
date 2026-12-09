@@ -10,7 +10,6 @@ use App\Http\Controllers\InventarController;
 use App\Http\Controllers\IstoricEchipamenteController;
 use App\Http\Controllers\PanouController;
 use App\Http\Controllers\OperatorController;
-use App\Http\Controllers\OpririController;
 use App\Http\Controllers\SesizariController;
 use Illuminate\Support\Facades\Route;
 
@@ -130,4 +129,8 @@ Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
     Route::get('/opriri-reluari', [OpririController::class, 'index'])->name('opriri-reluari');
     Route::post('/opriri-reluari', [OpririController::class, 'store'])->name('operator-oprire-store');
     Route::patch('/opriri-reluari/{oprire}/relua', [OpririController::class, 'relua'])->name('operator-oprire-relua');
+
+    // Reluarea activității după finalizarea intervenției
+    Route::get('/reluare-activitate', [OperatorController::class, 'reluareActivitate'])->name('operator.reluare.index');
+    Route::post('/reluare-activitate/{idSesizare}/reia', [OperatorController::class, 'reiaActivitate'])->name('operator.reluare.reia');
 });
