@@ -79,11 +79,15 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
     Route::get('/inventar-istoric', [InventarController::class, 'istoric'])->name('inventar-istoric');
     Route::get('/inventar-raport', [InventarController::class, 'raport'])->name('inventar-raport');
 
-    // Status echipamente (cu preluare si "in asteptare", ca mecanic)
+
+    // Operatii pe sesizari (preluare, "in asteptare", reparat cu piese), apelate din pagina Echipamente
     Route::get('/mentenanta-sesizari', [SesizariController::class, 'afiseaza'])->name('mentenanta-sesizari');
     Route::get('/mentenanta-sesizari-date', [SesizariController::class, 'date'])->name('mentenanta-sesizari-date');
     Route::post('/mentenanta-sesizari-preia', [SesizariController::class, 'preia'])->name('mentenanta-sesizari-preia');
     Route::post('/mentenanta-sesizari-stare', [SesizariController::class, 'schimbaStare'])->name('mentenanta-sesizari-stare');
+    Route::post('/mentenanta-sesizari-finalizeaza', [SesizariController::class, 'finalizeaza'])->name('mentenanta-sesizari-finalizeaza');
+    Route::get('/mentenanta-sesizari-piese', [SesizariController::class, 'piese'])->name('mentenanta-sesizari-piese');
+
 
     // Modulul Echipamente: prioritate si activ/inactiv
     Route::get('/echipamente', [EchipamenteController::class, 'afiseaza'])->name('echipamente');
@@ -106,6 +110,9 @@ Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
     Route::get('/sesizari-date', [SesizariController::class, 'date'])->name('sesizari-date');
     Route::post('/sesizari-preia', [SesizariController::class, 'preia'])->name('sesizari-preia');
     Route::post('/sesizari-stare', [SesizariController::class, 'schimbaStare'])->name('sesizari-stare');
+    Route::post('/sesizari-finalizeaza', [SesizariController::class, 'finalizeaza'])->name('sesizari-finalizeaza');
+    Route::get('/sesizari-piese', [SesizariController::class, 'piese'])->name('sesizari-piese');
+
 
     Route::get('/eliberare-piese', [EliberarePieseController::class, 'afiseaza'])->name('eliberare');
     Route::get('/eliberare-piese-date', [EliberarePieseController::class, 'date'])->name('eliberare-date');
@@ -117,6 +124,7 @@ Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
 Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
     Route::get('/raportare-defectiune', [OperatorController::class, 'afiseaza'])->name('raportare-defectiune');
     Route::post('/raportare-defectiune', [OperatorController::class, 'raporteaza'])->name('operator-raporteaza');
+
 
     // Modulul Opriri și reluări (C-25, C-26, C-27)
     Route::get('/opriri-reluari', [OpririController::class, 'index'])->name('opriri-reluari');

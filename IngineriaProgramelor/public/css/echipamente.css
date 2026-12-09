@@ -329,6 +329,76 @@
     background: #1976d2;
 }
 
+/* ===== Marcare reparat, cu piese ===== */
+.bloc-reparat {
+    display: grid;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed rgba(128, 128, 128, 0.4);
+}
+.bloc-reparat textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 1rem;
+    color: inherit;
+    resize: vertical;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 10px;
+}
+.bloc-reparat textarea:focus {
+    outline: 2px solid #43a047;
+    border-color: #43a047;
+}
+.btn-reparat {
+    background: #2e7d32;
+    border: 1px solid #2e7d32;
+    color: #fff;
+}
+.btn-reparat:hover {
+    background: #388e3c;
+}
+.bloc-reparat .btn[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.lista-piese {
+    display: grid;
+    gap: 8px;
+}
+.rand-piesa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px 48px;
+    gap: 8px;
+    align-items: center;
+}
+.rand-piesa select,
+.rand-piesa input[type="number"] {
+    min-height: 48px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 1rem;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 10px;
+    min-width: 0;
+}
+.rand-piesa select:focus,
+.rand-piesa input:focus {
+    outline: 2px solid #43a047;
+    border-color: #43a047;
+}
+.btn-sterge {
+    min-height: 48px;
+    padding: 0;
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
 @media (max-width: 640px) {
     .matrice {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -342,5 +412,8 @@
     }
     .rand-detaliu strong {
         text-align: left;
+    }
+    .rand-piesa {
+        grid-template-columns: minmax(0, 1fr) 80px 44px;
     }
 }

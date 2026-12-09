@@ -10,10 +10,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use RuntimeException;
 
-// CONTROLLER: pagina "Status echipamente".
-// - Apar toate echipamentele ACTIVE; sunt verzi cat timp nu au sesizari deschise.
-// - Mecanicul si administratorul de mentenanta (care este si el mecanic) pot prelua o sesizare
-//   si o pot pune "in asteptare" / reia lucrul.
+// CONTROLLER: operatiile pe sesizari (status echipamente).
+// - Mecanicul si administratorul de mentenanta (care este si el mecanic) pot prelua o sesizare,
+//   o pot pune "in asteptare" / reia lucrul si o pot marca drept reparata (cu piesele folosite).
 // - Prioritatea si faptul ca un echipament este activ se seteaza in modulul "Echipamente".
 class SesizariController extends Controller
 {
@@ -235,6 +234,159 @@ class SesizariController extends Controller
                 ? "Sesizarea #{$idSesizare} este acum în așteptare."
                 : "Ai reluat lucrul la sesizarea #{$idSesizare}.",
         ]);
+    }
+
+    // Mecanicul responsabil marcheaza interventia ca finalizata (reparat) si, optional,
+    // consemneaza piesele folosite: stocul scade in aceeasi tranzactie, cu miscare "eliberare".
+    // Reluarea productiei ramane separata: o consemneaza operatorul.
+    public function finalizeaza(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'id_sesizare' => ['required', 'integer', 'min:1'],
+            'constatari' => ['nullable', 'string', 'max:2000'],
+            'lucrari' => ['required', 'string', 'min:3', 'max:2000'],
+            'piese' => ['nullable', 'array', 'max:30'],
+            'piese.*.id_stoc' => ['required', 'integer', 'min:1'],
+            'piese.*.cantitate' => ['required', 'integer', 'min:1', 'max:1000000'],
+        ], [
+            'lucrari.required' => 'Scrie ce lucrări ai făcut.',
+            'lucrari.min' => 'Descrie pe scurt lucrările făcute.',
+            'required' => 'Cererea nu este completă.',
+            'integer' => 'Valorile trimise nu sunt valide.',
+            'min' => 'Valorile trimise nu sunt valide.',
+            'array' => 'Lista de piese nu este validă.',
+            'max' => 'Textul sau lista de piese este prea lungă.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->eroare(422, $validator->errors()->first());
+        }
+
+        $idSesizare = (int) $request->input('id_sesizare');
+        $constatari = trim((string) $request->input('constatari', ''));
+        $lucrari = trim((string) $request->input('lucrari'));
+        $idUtilizator = (int) $request->user()->id_utilizator;
+
+        // Aceeasi pozitie aleasa de doua ori se aduna.
+        $piese = [];
+
+        foreach ((array) $request->input('piese', []) as $p) {
+            $idStoc = (int) $p['id_stoc'];
+            $piese[$idStoc] = ($piese[$idStoc] ?? 0) + (int) $p['cantitate'];
+        }
+
+        try {
+            DB::transaction(function () use ($idSesizare, $constatari, $lucrari, $idUtilizator, $piese) {
+                $interventie = DB::table('interventie')->where('id_sesizare', $idSesizare)->lockForUpdate()->first();
+
+                if ($interventie === null) {
+                    throw new RuntimeException('Sesizarea nu a fost încă preluată.');
+                }
+
+                if ((int) $interventie->id_mecanic !== $idUtilizator) {
+                    throw new RuntimeException('Doar mecanicul care a preluat sesizarea o poate marca drept reparată.');
+                }
+
+                if ($interventie->stare === 'finalizata') {
+                    throw new RuntimeException('Intervenția este deja finalizată.');
+                }
+
+                foreach ($piese as $idStoc => $cantitate) {
+                    $stoc = DB::table('stoc_piesa as sp')
+                        ->join('articol as a', 'a.id_articol', '=', 'sp.id_articol')
+                        ->where('sp.id_stoc', $idStoc)
+                        ->lockForUpdate()
+                        ->select('sp.stare', 'sp.cantitate', 'a.cod_articol', 'a.arhivat')
+                        ->first();
+
+                    if ($stoc === null) {
+                        throw new RuntimeException('Una dintre pozițiile de stoc alese nu mai există.');
+                    }
+
+                    if ((int) $stoc->arhivat === 1) {
+                        throw new RuntimeException("Piesa {$stoc->cod_articol} este arhivată.");
+                    }
+
+                    if ($stoc->stare !== 'utilizabila') {
+                        throw new RuntimeException("Piesa {$stoc->cod_articol} nu este în stare utilizabilă.");
+                    }
+
+                    $afectate = DB::table('stoc_piesa')
+                        ->where('id_stoc', $idStoc)
+                        ->where('cantitate', '>=', $cantitate)
+                        ->decrement('cantitate', $cantitate);
+
+                    if ($afectate === 0) {
+                        $disponibil = (int) DB::table('stoc_piesa')->where('id_stoc', $idStoc)->value('cantitate');
+
+                        throw new RuntimeException("Stoc insuficient pentru {$stoc->cod_articol}. Disponibil: {$disponibil} buc.");
+                    }
+
+                    DB::table('miscare_stoc')->insert([
+                        'id_stoc' => $idStoc,
+                        'id_utilizator' => $idUtilizator,
+                        'id_interventie' => $interventie->id_interventie,
+                        'tip' => 'eliberare',
+                        'variatie_cantitate' => -$cantitate,
+                        'motiv' => "Reparație sesizarea #{$idSesizare}",
+                    ]);
+                }
+
+                DB::table('interventie')
+                    ->where('id_interventie', $interventie->id_interventie)
+                    ->update([
+                        'stare' => 'finalizata',
+                        'finalizata_la' => DB::raw('CURRENT_TIMESTAMP'),
+                        'constatari' => $constatari !== '' ? $constatari : null,
+                        'lucrari' => $lucrari,
+                    ]);
+
+                DB::table('istoric_interventie')->insert([
+                    'id_interventie' => $interventie->id_interventie,
+                    'id_autor' => $idUtilizator,
+                    'tip_eveniment' => 'schimbare_stare',
+                    'stare_veche' => $interventie->stare,
+                    'stare_noua' => 'finalizata',
+                    'observatii' => 'Reparat',
+                ]);
+            });
+        } catch (RuntimeException $e) {
+            return $this->eroare(422, $e->getMessage());
+        }
+
+        $nrPiese = count($piese);
+
+        return response()->json([
+            'succes' => true,
+            'mesaj' => "Sesizarea #{$idSesizare} a fost marcată ca reparată"
+                . ($nrPiese > 0 ? ', iar stocul pieselor folosite a fost actualizat.' : '.'),
+        ]);
+    }
+
+    // Pozitiile de stoc din care se pot folosi piese: utilizabile, nearhivate, cu cantitate.
+    public function piese(): JsonResponse
+    {
+        $randuri = DB::select("
+            SELECT sp.id_stoc, a.cod_articol, a.denumire, am.hala, am.rotomat, am.raft, sp.cantitate
+            FROM stoc_piesa sp
+            JOIN articol a ON a.id_articol = sp.id_articol
+            JOIN amplasare am ON am.id_amplasare = sp.id_amplasare
+            WHERE a.arhivat = 0 AND sp.stare = 'utilizabila' AND sp.cantitate > 0
+            ORDER BY a.cod_articol, am.hala, am.rotomat, am.raft
+        ");
+
+        return response()
+            ->json([
+                'succes' => true,
+                'piese' => array_map(fn ($r) => [
+                    'id_stoc' => (int) $r->id_stoc,
+                    'cod' => $r->cod_articol,
+                    'denumire' => $r->denumire,
+                    'locatie' => $r->hala . ' · ' . $r->rotomat . ' · ' . $r->raft,
+                    'cantitate' => (int) $r->cantitate,
+                ], $randuri),
+            ])
+            ->header('Cache-Control', 'no-store');
     }
 
     private function eroare(int $cod, string $mesaj): JsonResponse
