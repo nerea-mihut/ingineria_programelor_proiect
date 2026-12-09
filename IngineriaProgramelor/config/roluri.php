@@ -68,6 +68,11 @@ $moduleAdministratorGeneral = [
         'descriere' => 'Aprobi conturi, stabilești roluri și resetezi parole.',
         'ruta' => 'administrare-conturi',
     ],
+    [
+        'titlu' => 'Centru de Comandă & Audit',
+        'descriere' => 'KPI live, rapoarte inventar, praguri minime, analiză downtime, audit și export configurabil.',
+        'ruta' => 'centru-admin',
+    ],
 ];
 
 
