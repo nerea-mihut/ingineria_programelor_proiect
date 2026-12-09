@@ -3,6 +3,7 @@
 // Centru de Comandă, Raportare & Audit (administrator_general).
 // Etapa 1: Management 6 tab-uri + Tab 1 (KPI live, coadă P1 RF-019, alertă C-27, grafice SVG).
 // Etapa 2: Tab 2 (Rapoarte Avansate Inventar C-32 & C-11) + Tab 3 (Alerte Stoc & Editor Praguri Minime C-08).
+// Etapa 3: Tab 4 (Mentenanță, Downtime & Rapoarte Operator) + Tab 5 (Audit, Securitate & Integritate DB).
 (function () {
   const dataset = document.body.dataset;
   const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -14,6 +15,10 @@
     praguri: dataset.praguriUrl,
     praguriSalveaza: dataset.praguriSalveazaUrl,
     praguriExport: dataset.praguriExportUrl,
+    mentenanta: dataset.mentenantaUrl,
+    mentenantaExport: dataset.mentenantaExportUrl,
+    audit: dataset.auditUrl,
+    auditExport: dataset.auditExportUrl,
     login: dataset.loginUrl || "/login",
   };
 
@@ -39,6 +44,12 @@
     datePraguri: null,
     modificariPraguri: new Map(), // id_articol -> pragNou (int)
     timerToast: null,
+
+    // Etapa 3 — Tab 4 & Tab 5
+    mentenantaIncarcata: false,
+    dateMentenanta: null,
+    auditIncarcat: false,
+    dateAudit: null,
   };
 
   // Elemente DOM comune
@@ -243,11 +254,15 @@
       history.replaceState(null, "", "#" + tinta);
     }
 
-    // Încărcare la cerere (lazy) pentru Tab 2 și Tab 3
+    // Încărcare la cerere (lazy) pentru Tab 2, 3, 4, 5
     if (tinta === "inventar" && !stare.inventarIncarcat) {
       incarcaInventar(1);
     } else if (tinta === "praguri" && !stare.praguriIncarcate) {
       incarcaPraguri();
+    } else if (tinta === "mentenanta" && !stare.mentenantaIncarcata) {
+      incarcaMentenanta();
+    } else if (tinta === "audit" && !stare.auditIncarcat) {
+      incarcaAudit();
     }
   }
 
@@ -1283,11 +1298,11 @@
     });
   });
 
-  document.querySelectorAll(".ca-subtab").forEach((btn) => {
+  document.querySelectorAll("[data-inv-view]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const tinta = btn.dataset.invView;
       stare.inventarSubView = tinta;
-      document.querySelectorAll(".ca-subtab").forEach((b) => {
+      document.querySelectorAll("[data-inv-view]").forEach((b) => {
         const activ = b === btn;
         b.classList.toggle("activ", activ);
         b.setAttribute("aria-selected", activ ? "true" : "false");
@@ -1577,6 +1592,1116 @@
   });
 
   // =========================================================================
+  // =========================================================================
+  // TAB 4: ANALIZĂ MENTENANȚĂ, DOWNTIME & RAPOARTE OPERATOR (C-24, C-26, C-27)
+  // =========================================================================
+
+  const formMent = document.getElementById("form-ment-filtre");
+  const mentEroare = document.getElementById("ment-eroare");
+
+  function parametriMentenanta() {
+    const params = new URLSearchParams();
+    const fd = new FormData(formMent);
+    for (const [k, v] of fd.entries()) {
+      const val = String(v).trim();
+      if (val !== "") {
+        params.set(k, val);
+      }
+    }
+    return params;
+  }
+
+  async function incarcaMentenanta() {
+    const btn = document.getElementById("btn-ment-aplica");
+    btn.disabled = true;
+    mentEroare.hidden = true;
+
+    try {
+      const params = parametriMentenanta();
+      const date = await cereJson(`${RUTE.mentenanta}?${params.toString()}`);
+      stare.mentenantaIncarcata = true;
+      stare.dateMentenanta = date;
+      randeazaMentenanta(date);
+    } catch (err) {
+      mentEroare.textContent = err.message || "Analiza de mentenanță nu a putut fi încărcată.";
+      mentEroare.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function randeazaMentenanta(date) {
+    const opt = date.optiuni || {};
+    populeazaSelect(document.getElementById("ment-sel-hala"), opt.hale || [], "Toate halele");
+    populeazaSelect(
+      document.getElementById("ment-sel-echipament"),
+      opt.echipamente || [],
+      "Toate echipamentele",
+      (e) => `${e.denumire} (${e.cod}) · ${e.hala}`,
+      (e) => e.id
+    );
+    populeazaSelect(
+      document.getElementById("ment-sel-mecanic"),
+      opt.mecanici || [],
+      "Toți mecanicii",
+      (m) => m.nume + (m.activ ? "" : " (inactiv)"),
+      (m) => m.id
+    );
+    populeazaSelect(
+      document.getElementById("ment-sel-operator"),
+      opt.operatori || [],
+      "Toți operatorii",
+      (o) => o.nume + (o.activ ? "" : " (inactiv)"),
+      (o) => o.id
+    );
+
+    const s = date.sumar;
+
+    document.getElementById("ment-kpi-sesizari").textContent = String(s.total_sesizari);
+    document.getElementById("ment-kpi-fin-badge").textContent = `${s.finalizate} finalizate · ${s.deschise} deschise`;
+    document.getElementById("ment-kpi-sesizari-sub").textContent = `${s.total_opriri} opriri asociate în filtrul curent`;
+
+    document.getElementById("ment-kpi-downtime").textContent =
+      s.downtime_total_sec > 0 ? formateazaDurata(s.downtime_total_sec) : "0 m";
+    const actBadge = document.getElementById("ment-kpi-active-badge");
+    actBadge.textContent = `${s.opriri_active} opriri active`;
+    actBadge.className = "ca-chip " + (s.opriri_active > 0 ? "ca-chip-rosu" : "ca-chip-verde");
+    document.getElementById("ment-kpi-downtime-sub").textContent =
+      `Din care timp „în așteptare” (C-24): ${formateazaDurata(s.timp_asteptare_total_sec)}`;
+
+    document.getElementById("ment-kpi-mttr").textContent =
+      s.mttr_net_mediu_sec !== null ? formateazaDurata(s.mttr_net_mediu_sec) : "—";
+    document.getElementById("ment-kpi-mtta-badge").textContent =
+      `MTTA: ${s.mtta_mediu_sec !== null ? formateazaDurata(s.mtta_mediu_sec) : "—"}`;
+    document.getElementById("ment-kpi-mttr-sub").textContent =
+      `MTTR brut (cu așteptare): ${s.mttr_brut_mediu_sec !== null ? formateazaDurata(s.mttr_brut_mediu_sec) : "—"}`;
+
+    document.getElementById("ment-kpi-reluare").textContent =
+      s.intarziere_reluare_mediu_sec !== null ? formateazaDurata(s.intarziere_reluare_mediu_sec) : "—";
+    document.getElementById("ment-kpi-piese-badge").textContent = `${s.piese_consumate_total} piese consumate`;
+    document.getElementById("ment-kpi-reluare-sub").textContent = "Timp mediu între finalizarea reparației și reluarea producției";
+
+    randeazaGraficFazeMentenanta(date.faze_medii || {});
+    randeazaGraficUtilajeDowntime(date.fiabilitate_utilaje || []);
+    randeazaTabelRapoarteOperator(date.rapoarte_opriri || []);
+    randeazaTabelFiabilitate(date.fiabilitate_utilaje || []);
+    randeazaTabelMecanici(date.activitate_mecanici || []);
+  }
+
+  function randeazaGraficFazeMentenanta(faze) {
+    const container = document.getElementById("chart-ment-faze");
+    const randuri = [
+      { nume: "1. Oprire → Raportare", sec: faze.faza_1_raportare_sec, culoare: "#a855f7" },
+      { nume: "2. Raportare → Preluare (MTTA)", sec: faze.faza_2_mtta_sec, culoare: "#ef4444" },
+      { nume: "3a. Reparație efectivă (MTTR net)", sec: faze.faza_3a_mttr_net_sec, culoare: "#eab308" },
+      { nume: "3b. Timp „în așteptare” (C-24)", sec: faze.faza_3b_asteptare_sec, culoare: "#3b82f6" },
+      { nume: "4. Finalizare → Reluare (C-27)", sec: faze.faza_4_reluare_sec, culoare: "#ff951f" },
+    ];
+
+    const maxSec = Math.max(0, ...randuri.map((r) => Number(r.sec || 0)));
+
+    if (maxSec === 0) {
+      container.replaceChildren(
+        el("div", {
+          clasa: "ca-chart-empty",
+          text: "Nu există suficiente timestamp-uri de oprire / intervenție în filtrul selectat pentru descompunerea pe faze.",
+        })
+      );
+      return;
+    }
+
+    const width = 580;
+    const rowH = 42;
+    const padTop = 8;
+    const padLeft = 205;
+    const padRight = 88;
+    const barW = width - padLeft - padRight;
+    const barH = 20;
+    const height = padTop + randuri.length * rowH + 8;
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": "Descompunerea medie a opririi pe 4 faze",
+    });
+
+    randuri.forEach((r, idx) => {
+      const y = padTop + idx * rowH;
+      const barY = y + 8;
+      const val = Number(r.sec || 0);
+
+      const lbl = svgEl("text", {
+        x: padLeft - 10,
+        y: barY + 14,
+        fill: "#f6f6f8",
+        "font-size": 11.5,
+        "font-weight": 600,
+        "text-anchor": "end",
+      });
+      lbl.textContent = r.nume;
+      svg.append(lbl);
+
+      svg.append(
+        svgEl("rect", {
+          x: padLeft,
+          y: barY,
+          width: barW,
+          height: barH,
+          rx: 5,
+          fill: "#25262a",
+        })
+      );
+
+      if (val > 0) {
+        const w = Math.max(4, (val / maxSec) * barW);
+        const rect = svgEl("rect", {
+          x: padLeft,
+          y: barY,
+          width: w,
+          height: barH,
+          rx: 5,
+          fill: r.culoare,
+          style: "cursor: pointer;",
+        });
+        rect.addEventListener("mouseenter", (ev) =>
+          arataTooltip(ev, r.nume, [`Durată medie: ${formateazaDurata(val)}`])
+        );
+        rect.addEventListener("mousemove", pozitioneazaTooltip);
+        rect.addEventListener("mouseleave", ascundeTooltip);
+        svg.append(rect);
+      }
+
+      const txt = svgEl("text", {
+        x: padLeft + barW + 8,
+        y: barY + 14,
+        fill: val > 0 ? "#f6f6f8" : "#71717a",
+        "font-size": 11.5,
+        "font-weight": 700,
+      });
+      txt.textContent = r.sec !== null ? formateazaDurata(r.sec) : "—";
+      svg.append(txt);
+    });
+
+    container.replaceChildren(svg);
+  }
+
+  function randeazaGraficUtilajeDowntime(utilaje) {
+    const container = document.getElementById("chart-ment-utilaje");
+    const cuProbleme = (utilaje || []).filter((u) => u.downtime_total_sec > 0 || u.nr_defecte > 0).slice(0, 8);
+
+    if (cuProbleme.length === 0) {
+      container.replaceChildren(
+        el("div", { clasa: "ca-chart-empty", text: "Niciun echipament nu are defecte sau downtime în filtrul curent." })
+      );
+      return;
+    }
+
+    const width = 560;
+    const rowH = 36;
+    const padTop = 8;
+    const padLeft = 155;
+    const padRight = 84;
+    const barW = width - padLeft - padRight;
+    const barH = 18;
+    const height = padTop + cuProbleme.length * rowH + 8;
+
+    const folosesteDowntime = cuProbleme.some((u) => u.downtime_total_sec > 0);
+    const maxVal = Math.max(
+      1,
+      ...cuProbleme.map((u) => (folosesteDowntime ? u.downtime_total_sec : u.nr_defecte))
+    );
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": "Top utilaje după downtime și defecte",
+    });
+
+    cuProbleme.forEach((u, idx) => {
+      const y = padTop + idx * rowH;
+      const barY = y + 7;
+      const metric = folosesteDowntime ? u.downtime_total_sec : u.nr_defecte;
+
+      const lbl = svgEl("text", {
+        x: padLeft - 10,
+        y: barY + 13,
+        fill: "#f6f6f8",
+        "font-size": 11.5,
+        "font-weight": 600,
+        "text-anchor": "end",
+      });
+      lbl.textContent = u.denumire.length > 19 ? u.denumire.slice(0, 18) + "…" : u.denumire;
+      svg.append(lbl);
+
+      svg.append(svgEl("rect", { x: padLeft, y: barY, width: barW, height: barH, rx: 5, fill: "#25262a" }));
+
+      if (metric > 0) {
+        const w = Math.max(4, (metric / maxVal) * barW);
+        const rect = svgEl("rect", {
+          x: padLeft,
+          y: barY,
+          width: w,
+          height: barH,
+          rx: 5,
+          fill: u.prioritate === 1 ? "#ef4444" : "#ff951f",
+          style: "cursor: pointer;",
+        });
+
+        const linii = [
+          `Defecte: ${u.nr_defecte} · Opriri: ${u.nr_opriri}`,
+          `Downtime total: ${formateazaDurata(u.downtime_total_sec)}`,
+          `Disponibilitate: ${u.disponibilitate_procent}% · Piese: ${u.piese_consumate} buc.`,
+        ];
+        rect.addEventListener("mouseenter", (ev) => arataTooltip(ev, `${u.denumire} (${u.cod})`, linii));
+        rect.addEventListener("mousemove", pozitioneazaTooltip);
+        rect.addEventListener("mouseleave", ascundeTooltip);
+        svg.append(rect);
+      }
+
+      const txt = svgEl("text", {
+        x: padLeft + barW + 8,
+        y: barY + 13,
+        fill: "#d4d4d8",
+        "font-size": 11.5,
+        "font-weight": 700,
+      });
+      txt.textContent = folosesteDowntime ? formateazaDurata(u.downtime_total_sec) : `${u.nr_defecte} def.`;
+      svg.append(txt);
+    });
+
+    container.replaceChildren(svg);
+  }
+
+  function badgeStadiuComplet(stadiu, eticheta) {
+    const map = {
+      nepreluata: "ca-chip-rosu",
+      in_lucru: "ca-chip-galben",
+      in_asteptare: "ca-chip-albastru",
+      finalizata: "ca-chip-verde",
+    };
+    return el("span", { clasa: "ca-chip " + (map[stadiu] || "ca-chip-neutru"), text: eticheta });
+  }
+
+  function randeazaTabelRapoarteOperator(randuri) {
+    const count = document.getElementById("ment-rap-count");
+    const body = document.getElementById("ment-rap-body");
+    const gol = document.getElementById("ment-rap-gol");
+
+    count.textContent = String(randuri.length);
+
+    if (randuri.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    body.replaceChildren(
+      ...randuri.map((r) => {
+        const comChip =
+          r.executa_comanda_inainte === null
+            ? el("span", { clasa: "ca-cell-sub", text: "Fără oprire" })
+            : el("span", {
+                clasa: "ca-mini-pill " + (r.executa_comanda_inainte ? "rosu" : ""),
+                text: r.executa_comanda_inainte ? "Comandă: Da" : "Comandă: Nu",
+              });
+
+        const repChip =
+          r.necesita_reparatie === null
+            ? null
+            : el("span", {
+                clasa: "ca-mini-pill " + (r.necesita_reparatie ? "portocaliu" : "verde"),
+                text: r.necesita_reparatie ? "Reparație: Da" : "Reparație: Nu",
+              });
+
+        const momente = el(
+          "div",
+          { clasa: "ca-momente-list" },
+          el("span", {}, "1. Oprit: ", el("strong", { text: formateazaData(r.oprita_la) })),
+          el("span", {}, "2. Raport: ", el("strong", { text: formateazaData(r.raportata_la) })),
+          el("span", {}, "3. Preluat: ", el("strong", { text: formateazaData(r.preluata_la) })),
+          el("span", {}, "4. Finaliz: ", el("strong", { text: formateazaData(r.finalizata_la) })),
+          el(
+            "span",
+            {},
+            "5. Reluat: ",
+            el("strong", {
+              text: r.oprita_la ? (r.reluata_la ? formateazaData(r.reluata_la) : "Încă oprit") : "—",
+            })
+          )
+        );
+
+        const blocDetalii = el("div", { clasa: "ca-detalii-mic" });
+        if (r.constatari) {
+          blocDetalii.append(el("div", {}, el("strong", { text: "Constatări: " }), r.constatari));
+        }
+        if (r.lucrari) {
+          blocDetalii.append(el("div", {}, el("strong", { text: "Lucrări: " }), r.lucrari));
+        }
+        if (r.piese_lista) {
+          blocDetalii.append(el("div", {}, el("strong", { text: "Piese: " }), r.piese_lista));
+        }
+        if (!r.constatari && !r.lucrari && !r.piese_lista) {
+          blocDetalii.textContent = "—";
+        }
+
+        return el(
+          "tr",
+          { clasa: r.asteapta_reluare_c27 ? "ca-row-modificat" : "" },
+          el(
+            "td",
+            {},
+            el("span", { clasa: "ca-cell-main", text: `#${r.id_sesizare}` }),
+            el("span", { clasa: "ca-cell-sub" }, el("span", { clasa: `ca-prio ca-prio-${r.prioritate}`, text: `P${r.prioritate}` }))
+          ),
+          el(
+            "td",
+            {},
+            el("span", { clasa: "ca-cell-main", text: r.echipament_denumire }),
+            el("span", { clasa: "ca-cell-sub", text: `${r.echipament_cod} · ${r.hala}` })
+          ),
+          el(
+            "td",
+            {},
+            el("span", { clasa: "ca-cell-main", text: r.operator }),
+            el("span", { clasa: "ca-cell-sub", text: r.descriere_problema })
+          ),
+          el("td", {}, el("div", { clasa: "ca-kpi-pills" }, comChip, repChip)),
+          el(
+            "td",
+            {},
+            badgeStadiuComplet(r.stadiu, r.stadiu_eticheta),
+            el("span", { clasa: "ca-cell-sub", text: `Resp: ${r.mecanic}` }),
+            r.mecanici_implicati.length > 1
+              ? el("span", { clasa: "ca-cell-sub", text: `Implicați: ${r.mecanici_implicati.join(", ")}` })
+              : null,
+            r.nr_predari > 0
+              ? el("span", { clasa: "ca-cell-sub", text: `Predări: ${r.nr_predari}` })
+              : null
+          ),
+          el("td", {}, momente),
+          el(
+            "td",
+            { clasa: "ca-num" },
+            r.timp_asteptare_sec > 0
+              ? el("span", { clasa: "ca-chip ca-chip-albastru", text: formateazaDurata(r.timp_asteptare_sec) })
+              : "0 m"
+          ),
+          el(
+            "td",
+            { clasa: "ca-num" },
+            r.downtime_total_sec !== null
+              ? el("span", {
+                  clasa: "ca-chip " + (r.reluata_la ? "ca-chip-neutru" : "ca-chip-rosu"),
+                  text: formateazaDurata(r.downtime_total_sec),
+                })
+              : "—"
+          ),
+          el("td", {}, blocDetalii)
+        );
+      })
+    );
+  }
+
+  function randeazaTabelFiabilitate(lista) {
+    const count = document.getElementById("ment-fiab-count");
+    const body = document.getElementById("ment-fiab-body");
+    const gol = document.getElementById("ment-fiab-gol");
+
+    count.textContent = String(lista.length);
+
+    if (lista.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    body.replaceChildren(
+      ...lista.map((u) => {
+        const clsDisp =
+          u.disponibilitate_procent >= 95
+            ? "ca-chip-verde"
+            : u.disponibilitate_procent >= 85
+              ? "ca-chip-portocaliu"
+              : "ca-chip-rosu";
+
+        return el(
+          "tr",
+          {},
+          el(
+            "td",
+            {},
+            el("span", { clasa: "ca-cell-main", text: u.denumire }),
+            el("span", { clasa: "ca-cell-sub", text: `${u.cod} · ${u.hala}${u.activ ? "" : " · Inactiv"}` })
+          ),
+          el("td", {}, el("span", { clasa: `ca-prio ca-prio-${u.prioritate}`, text: `P${u.prioritate}` })),
+          el("td", { clasa: "ca-num ca-cell-main", text: String(u.nr_defecte) }),
+          el("td", { clasa: "ca-num", text: String(u.nr_opriri) }),
+          el("td", { clasa: "ca-num", text: u.downtime_total_sec > 0 ? formateazaDurata(u.downtime_total_sec) : "0 m" }),
+          el("td", { clasa: "ca-num", text: u.timp_asteptare_sec > 0 ? formateazaDurata(u.timp_asteptare_sec) : "0 m" }),
+          el("td", { clasa: "ca-num", text: u.mttr_mediu_sec !== null ? formateazaDurata(u.mttr_mediu_sec) : "—" }),
+          el("td", { clasa: "ca-num", text: `${u.piese_consumate} buc.` }),
+          el("td", { clasa: "ca-num" }, el("span", { clasa: `ca-chip ${clsDisp}`, text: `${u.disponibilitate_procent}%` }))
+        );
+      })
+    );
+  }
+
+  function randeazaTabelMecanici(lista) {
+    const count = document.getElementById("ment-mec-count");
+    const body = document.getElementById("ment-mec-body");
+    const gol = document.getElementById("ment-mec-gol");
+
+    count.textContent = String(lista.length);
+
+    if (lista.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    body.replaceChildren(
+      ...lista.map((m) =>
+        el(
+          "tr",
+          {},
+          el("td", { clasa: "ca-cell-main", text: m.nume }),
+          el("td", { clasa: "ca-num ca-cell-main", text: String(m.preluate) }),
+          el("td", { clasa: "ca-num", text: String(m.finalizate) }),
+          el("td", { clasa: "ca-num", text: String(m.in_lucru) }),
+          el("td", { clasa: "ca-num", text: String(m.in_asteptare) }),
+          el("td", { clasa: "ca-num", text: `${m.predari_facute} / ${m.predari_primite}` }),
+          el("td", { clasa: "ca-num", text: m.mttr_mediu_sec !== null ? formateazaDurata(m.mttr_mediu_sec) : "—" }),
+          el("td", { clasa: "ca-num", text: `${m.piese_consumate} buc.` })
+        )
+      )
+    );
+  }
+
+  // Evenimente Tab 4
+  formMent.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    incarcaMentenanta();
+  });
+
+  document.getElementById("btn-ment-reset").addEventListener("click", () => {
+    formMent.reset();
+    document.querySelectorAll("#ment-perioade-rapide .ca-filter-chip").forEach((b) => {
+      b.classList.toggle("activ", b.dataset.zile === "");
+    });
+    incarcaMentenanta();
+  });
+
+  document.querySelectorAll("#ment-perioade-rapide .ca-filter-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#ment-perioade-rapide .ca-filter-chip").forEach((b) => {
+        b.classList.toggle("activ", b === btn);
+      });
+      const z = btn.dataset.zile;
+      if (z === "") {
+        formMent.elements.de_la.value = "";
+        formMent.elements.pana_la.value = "";
+      } else {
+        formMent.elements.de_la.value = dataIsoOffset(Number(z));
+        formMent.elements.pana_la.value = dataIsoOffset(0);
+      }
+      incarcaMentenanta();
+    });
+  });
+
+  document.querySelectorAll("[data-ment-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tinta = btn.dataset.mentView;
+      document.querySelectorAll("[data-ment-view]").forEach((b) => {
+        const activ = b === btn;
+        b.classList.toggle("activ", activ);
+        b.setAttribute("aria-selected", activ ? "true" : "false");
+      });
+      ["rapoarte", "fiabilitate", "mecanici"].forEach((v) => {
+        const p = document.getElementById("ment-view-" + v);
+        if (p) {
+          p.hidden = v !== tinta;
+        }
+      });
+    });
+  });
+
+  document.getElementById("btn-ment-export").addEventListener("click", () => {
+    const params = parametriMentenanta();
+    params.set("delimitator", document.getElementById("ment-export-sep").value);
+    window.location.href = `${RUTE.mentenantaExport}?${params.toString()}`;
+  });
+
+  // =========================================================================
+  // TAB 5: AUDIT, SECURITATE & INTEGRITATE DATE (C-01, C-02, RNF-002..007)
+  // =========================================================================
+
+  const formAudit = document.getElementById("form-audit-filtre");
+  const auditEroare = document.getElementById("audit-eroare");
+
+  function parametriAudit() {
+    const params = new URLSearchParams();
+    const fd = new FormData(formAudit);
+    for (const [k, v] of fd.entries()) {
+      const val = String(v).trim();
+      if (val !== "") {
+        params.set(k, val);
+      }
+    }
+    return params;
+  }
+
+  async function incarcaAudit() {
+    const btn = document.getElementById("btn-audit-aplica");
+    btn.disabled = true;
+    auditEroare.hidden = true;
+
+    try {
+      const params = parametriAudit();
+      const date = await cereJson(`${RUTE.audit}?${params.toString()}`);
+      stare.auditIncarcat = true;
+      stare.dateAudit = date;
+      randeazaAudit(date);
+    } catch (err) {
+      auditEroare.textContent = err.message || "Datele de audit și securitate nu au putut fi încărcate.";
+      auditEroare.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function randeazaAudit(date) {
+    const pol = date.politica_securitate || {};
+    document.getElementById("audit-politica").replaceChildren(
+      el("span", { clasa: "ca-mini-pill", text: `Max ${pol.incercari_pe_email} eșecuri/email` }),
+      el("span", { clasa: "ca-mini-pill", text: `Max ${pol.incercari_pe_ip} eșecuri/IP` }),
+      el("span", { clasa: "ca-mini-pill portocaliu", text: `Blocare ${pol.minute_blocare} min` }),
+      el("span", { clasa: "ca-mini-pill", text: `Sesiune ${pol.minute_inactivitate} min` }),
+      el("span", { clasa: "ca-mini-pill", text: `Link resetare ${pol.minute_valabilitate_link} min` })
+    );
+
+    const s = date.sumar;
+
+    document.getElementById("audit-kpi-blocari").textContent = String(s.blocari_active);
+    const blocBadge = document.getElementById("audit-kpi-bloc-badge");
+    blocBadge.textContent = s.blocari_active > 0 ? "Blocări active" : "Nicio blocare";
+    blocBadge.className = "ca-chip " + (s.blocari_active > 0 ? "ca-chip-rosu" : "ca-chip-verde");
+
+    document.getElementById("audit-kpi-esecuri").textContent = String(s.esecuri_total_filtru);
+    document.getElementById("audit-kpi-reusite-badge").textContent = `${s.reusite_total_filtru} reușite`;
+
+    document.getElementById("audit-kpi-cereri").textContent = `${s.cereri_cont_total} / ${s.resetari_total}`;
+    document.getElementById("audit-kpi-link-badge").textContent = `${s.linkuri_active} linkuri active`;
+    document.getElementById("audit-kpi-cereri-sub").textContent = "Total istoric cereri cont / resetări parolă";
+
+    document.getElementById("audit-kpi-anomalii").textContent = String(s.anomalii_integritate);
+    const intBadge = document.getElementById("audit-kpi-int-badge");
+    intBadge.textContent = s.anomalii_integritate === 0 ? "OK · Consistență 100%" : `${s.anomalii_integritate} anomalii`;
+    intBadge.className = "ca-chip " + (s.anomalii_integritate === 0 ? "ca-chip-verde" : "ca-chip-rosu");
+    document.getElementById("audit-kpi-anomalii-sub").textContent =
+      `${date.integritate.pozitii_stoc_verificate} poziții de stoc reconciliate automat`;
+
+    // Vedere 5.1: Securitate
+    randeazaAuditSecuritate(date.securitate);
+
+    // Vedere 5.2: Conturi & Parole
+    randeazaAuditConturi(date.conturi_audit);
+
+    // Vedere 5.3: Integritate DB & Jurnal unificat
+    randeazaAuditIntegritate(date.integritate);
+    randeazaJurnalUnificat(date.jurnal_unificat || []);
+  }
+
+  function randeazaAuditSecuritate(sec) {
+    const blocari = sec.blocari_active || [];
+    const blocCount = document.getElementById("audit-bloc-count");
+    const blocOk = document.getElementById("audit-bloc-ok");
+    const blocWrap = document.getElementById("audit-bloc-wrap");
+    const blocBody = document.getElementById("audit-bloc-body");
+
+    blocCount.textContent = String(blocari.length);
+    blocCount.className = "ca-count-badge" + (blocari.length > 0 ? " alert" : "");
+
+    if (blocari.length === 0) {
+      blocOk.hidden = false;
+      blocWrap.hidden = true;
+      blocBody.replaceChildren();
+    } else {
+      blocOk.hidden = true;
+      blocWrap.hidden = false;
+      blocBody.replaceChildren(
+        ...blocari.map((b) =>
+          el(
+            "tr",
+            { clasa: "ca-row-critic" },
+            el("td", {}, el("span", { clasa: "ca-chip ca-chip-rosu", text: b.tinta_tip })),
+            el("td", { clasa: "ca-cell-main", text: b.tinta }),
+            el("td", { text: b.tip_eticheta }),
+            el("td", { clasa: "ca-num ca-var-minus", text: `${b.incercari} / ${b.limita}` }),
+            el("td", {}, el("span", { clasa: "ca-chip ca-chip-portocaliu", text: formateazaDurata(b.secunde_ramase) })),
+            el("td", { text: formateazaData(b.ultima_incercare) })
+          )
+        )
+      );
+    }
+
+    randeazaGraficAuditTipuri(sec.pe_tip || []);
+
+    // Top IP & Email suspecte
+    const topBody = document.getElementById("audit-top-body");
+    const topGol = document.getElementById("audit-top-gol");
+    const combinate = [
+      ...(sec.top_ip || []).slice(0, 5).map((x) => ({ tip: "IP", val: x.ip, nr: x.esecuri, moment: x.ultim_moment })),
+      ...(sec.top_email || []).slice(0, 5).map((x) => ({ tip: "E-mail", val: x.email, nr: x.esecuri, moment: x.ultim_moment })),
+    ];
+
+    if (combinate.length === 0) {
+      topBody.replaceChildren();
+      topGol.hidden = false;
+    } else {
+      topGol.hidden = true;
+      topBody.replaceChildren(
+        ...combinate.map((x) =>
+          el(
+            "tr",
+            {},
+            el("td", {}, el("span", { clasa: "ca-chip ca-chip-neutru", text: x.tip })),
+            el("td", { clasa: "ca-cell-main", text: x.val }),
+            el("td", { clasa: "ca-num ca-var-minus", text: String(x.nr) }),
+            el("td", { text: formateazaData(x.moment) })
+          )
+        )
+      );
+    }
+
+    // Evenimente recente incercare_acces
+    const rec = sec.evenimente_recente || [];
+    document.getElementById("audit-sec-count").textContent = String(rec.length);
+    const secBody = document.getElementById("audit-sec-body");
+    const secGol = document.getElementById("audit-sec-gol");
+
+    if (rec.length === 0) {
+      secBody.replaceChildren();
+      secGol.hidden = false;
+    } else {
+      secGol.hidden = true;
+      secBody.replaceChildren(
+        ...rec.map((r) =>
+          el(
+            "tr",
+            { clasa: r.reusita ? "" : "ca-row-critic" },
+            el("td", { text: formateazaData(r.moment) }),
+            el("td", { text: r.tip_eticheta }),
+            el("td", { clasa: "ca-cell-main", text: r.email }),
+            el("td", { text: r.adresa_ip }),
+            el(
+              "td",
+              {},
+              el("span", {
+                clasa: "ca-chip " + (r.reusita ? "ca-chip-verde" : "ca-chip-rosu"),
+                text: r.reusita ? "Reușită" : "Eșuată",
+              })
+            )
+          )
+        )
+      );
+    }
+  }
+
+  function randeazaGraficAuditTipuri(tipuri) {
+    const container = document.getElementById("chart-audit-tipuri");
+    const maxVal = Math.max(0, ...tipuri.map((t) => Number(t.total || 0)));
+
+    if (maxVal === 0) {
+      container.replaceChildren(
+        el("div", { clasa: "ca-chart-empty", text: "Nu există evenimente în incercare_acces pentru filtrul selectat." })
+      );
+      return;
+    }
+
+    const width = 540;
+    const rowH = 38;
+    const padTop = 8;
+    const padLeft = 140;
+    const padRight = 56;
+    const barW = width - padLeft - padRight;
+    const barH = 18;
+    const height = padTop + tipuri.length * rowH + 8;
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": "Distribuție evenimente securitate pe tip",
+    });
+
+    tipuri.forEach((t, idx) => {
+      const y = padTop + idx * rowH;
+      const barY = y + 8;
+
+      const lbl = svgEl("text", {
+        x: padLeft - 10,
+        y: barY + 13,
+        fill: "#f6f6f8",
+        "font-size": 12,
+        "font-weight": 600,
+        "text-anchor": "end",
+      });
+      lbl.textContent = t.eticheta;
+      svg.append(lbl);
+
+      svg.append(svgEl("rect", { x: padLeft, y: barY, width: barW, height: barH, rx: 5, fill: "#25262a" }));
+
+      let offset = padLeft;
+      [
+        { val: t.reusite, col: "#22c55e" },
+        { val: t.esecuri, col: "#ef4444" },
+      ].forEach((seg) => {
+        if (seg.val <= 0) {
+          return;
+        }
+        const w = Math.max(3, (seg.val / maxVal) * barW);
+        const rect = svgEl("rect", {
+          x: offset,
+          y: barY,
+          width: w,
+          height: barH,
+          rx: 3,
+          fill: seg.col,
+          style: "cursor: pointer;",
+        });
+        rect.addEventListener("mouseenter", (ev) =>
+          arataTooltip(ev, t.eticheta, [`Reușite: ${t.reusite}`, `Eșuate: ${t.esecuri}`, `Total: ${t.total}`])
+        );
+        rect.addEventListener("mousemove", pozitioneazaTooltip);
+        rect.addEventListener("mouseleave", ascundeTooltip);
+        svg.append(rect);
+        offset += w;
+      });
+
+      const tot = svgEl("text", {
+        x: padLeft + barW + 8,
+        y: barY + 13,
+        fill: "#d4d4d8",
+        "font-size": 12,
+        "font-weight": 700,
+      });
+      tot.textContent = String(t.total);
+      svg.append(tot);
+    });
+
+    container.replaceChildren(svg);
+  }
+
+  function randeazaAuditConturi(c) {
+    const roluri = c.distributie_roluri || [];
+    randeazaGraficRoluri(roluri);
+
+    document.getElementById("audit-roluri-body").replaceChildren(
+      ...roluri.map((r) =>
+        el(
+          "tr",
+          {},
+          el("td", { clasa: "ca-cell-main", text: r.rol_eticheta }),
+          el("td", { text: r.departament }),
+          el("td", { clasa: "ca-num ca-var-plus", text: String(r.active) }),
+          el("td", { clasa: "ca-num", text: String(r.dezactivate) }),
+          el("td", { clasa: "ca-num ca-cell-main", text: String(r.total) })
+        )
+      )
+    );
+
+    const cereri = c.cereri_cont || [];
+    document.getElementById("audit-cereri-count").textContent = String(cereri.length);
+    const cerBody = document.getElementById("audit-cereri-body");
+    const cerGol = document.getElementById("audit-cereri-gol");
+
+    if (cereri.length === 0) {
+      cerBody.replaceChildren();
+      cerGol.hidden = false;
+    } else {
+      cerGol.hidden = true;
+      const mapCer = {
+        in_asteptare: ["ca-chip-portocaliu", "În așteptare"],
+        aprobata: ["ca-chip-verde", "Aprobată"],
+        respinsa: ["ca-chip-rosu", "Respinsă"],
+      };
+      cerBody.replaceChildren(
+        ...cereri.map((x) => {
+          const [cls, txt] = mapCer[x.stare] || ["ca-chip-neutru", x.stare];
+          return el(
+            "tr",
+            {},
+            el("td", { text: `#${x.id}` }),
+            el("td", { clasa: "ca-cell-main", text: x.nume }),
+            el("td", { text: x.email }),
+            el("td", {}, el("span", { clasa: `ca-chip ${cls}`, text: txt })),
+            el("td", { text: formateazaData(x.creata_la) }),
+            el("td", { text: formateazaData(x.procesata_la) }),
+            el("td", { text: x.procesata_de })
+          );
+        })
+      );
+    }
+
+    const resetari = c.resetari_parola || [];
+    document.getElementById("audit-reset-count").textContent = String(resetari.length);
+    const resBody = document.getElementById("audit-reset-body");
+    const resGol = document.getElementById("audit-reset-gol");
+
+    if (resetari.length === 0) {
+      resBody.replaceChildren();
+      resGol.hidden = false;
+    } else {
+      resGol.hidden = true;
+      const mapRes = {
+        solicitata: ["ca-chip-portocaliu", "Solicitată"],
+        link_activ: ["ca-chip-albastru", "Link activ"],
+        link_expirat: ["ca-chip-neutru", "Link expirat"],
+        folosita: ["ca-chip-verde", "Folosită"],
+        anulata: ["ca-chip-rosu", "Anulată"],
+      };
+      resBody.replaceChildren(
+        ...resetari.map((x) => {
+          const [cls, txt] = mapRes[x.stare_efectiva] || ["ca-chip-neutru", x.stare_efectiva];
+          return el(
+            "tr",
+            {},
+            el("td", { text: `#${x.id}` }),
+            el(
+              "td",
+              {},
+              el("span", { clasa: "ca-cell-main", text: x.utilizator }),
+              el("span", { clasa: "ca-cell-sub", text: x.email })
+            ),
+            el("td", {}, el("span", { clasa: `ca-chip ${cls}`, text: txt })),
+            el("td", { text: formateazaData(x.solicitata_la) }),
+            el(
+              "td",
+              {},
+              el("span", { clasa: "ca-cell-main", text: x.procesata_de }),
+              el("span", { clasa: "ca-cell-sub", text: formateazaData(x.procesata_la) })
+            ),
+            el("td", { text: formateazaData(x.expira_la) }),
+            el("td", { text: formateazaData(x.folosita_la) })
+          );
+        })
+      );
+    }
+  }
+
+  function randeazaGraficRoluri(roluri) {
+    const container = document.getElementById("chart-audit-roluri");
+    if (!roluri || roluri.length === 0) {
+      container.replaceChildren(el("div", { clasa: "ca-chart-empty", text: "Nu există conturi." }));
+      return;
+    }
+
+    const width = 540;
+    const rowH = 38;
+    const padTop = 8;
+    const padLeft = 180;
+    const padRight = 48;
+    const barW = width - padLeft - padRight;
+    const barH = 18;
+    const height = padTop + roluri.length * rowH + 8;
+    const maxTot = Math.max(1, ...roluri.map((r) => r.total));
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": "Distribuție conturi pe roluri",
+    });
+
+    roluri.forEach((r, idx) => {
+      const y = padTop + idx * rowH;
+      const barY = y + 8;
+      const nume = `${r.rol_eticheta} (${r.departament === "Fără departament" ? "General" : r.departament})`;
+
+      const lbl = svgEl("text", {
+        x: padLeft - 10,
+        y: barY + 13,
+        fill: "#f6f6f8",
+        "font-size": 11.5,
+        "font-weight": 600,
+        "text-anchor": "end",
+      });
+      lbl.textContent = nume.length > 24 ? nume.slice(0, 23) + "…" : nume;
+      svg.append(lbl);
+
+      svg.append(svgEl("rect", { x: padLeft, y: barY, width: barW, height: barH, rx: 5, fill: "#25262a" }));
+
+      let offset = padLeft;
+      [
+        { val: r.active, col: "#22c55e" },
+        { val: r.dezactivate, col: "#71717a" },
+      ].forEach((seg) => {
+        if (seg.val <= 0) {
+          return;
+        }
+        const w = Math.max(3, (seg.val / maxTot) * barW);
+        const rect = svgEl("rect", { x: offset, y: barY, width: w, height: barH, rx: 3, fill: seg.col });
+        rect.addEventListener("mouseenter", (ev) =>
+          arataTooltip(ev, nume, [`Active: ${r.active}`, `Dezactivate: ${r.dezactivate}`])
+        );
+        rect.addEventListener("mousemove", pozitioneazaTooltip);
+        rect.addEventListener("mouseleave", ascundeTooltip);
+        svg.append(rect);
+        offset += w;
+      });
+
+      const tot = svgEl("text", {
+        x: padLeft + barW + 8,
+        y: barY + 13,
+        fill: "#d4d4d8",
+        "font-size": 12,
+        "font-weight": 700,
+      });
+      tot.textContent = String(r.total);
+      svg.append(tot);
+    });
+
+    container.replaceChildren(svg);
+  }
+
+  function randeazaAuditIntegritate(intg) {
+    // 1. Reconciliere stoc
+    const disc = intg.reconciliere_stoc || [];
+    document.getElementById("int-stoc-note").textContent =
+      `Verificate ${intg.pozitii_stoc_verificate} poziții: stoc_piesa.cantitate vs SUM(miscare_stoc.variatie_cantitate).`;
+    const bStoc = document.getElementById("int-stoc-badge");
+    bStoc.textContent = disc.length === 0 ? "OK" : `${disc.length} discrepanțe`;
+    bStoc.className = "ca-chip " + (disc.length === 0 ? "ca-chip-verde" : "ca-chip-rosu");
+    document.getElementById("int-card-stoc").classList.toggle("ca-anomalie", disc.length > 0);
+    document.getElementById("int-stoc-ok").hidden = disc.length > 0;
+    document.getElementById("int-stoc-wrap").hidden = disc.length === 0;
+    document.getElementById("int-stoc-body").replaceChildren(
+      ...disc.map((d) =>
+        el(
+          "tr",
+          { clasa: "ca-row-critic" },
+          el("td", {}, el("span", { clasa: "ca-cell-main", text: `${d.cod} · ${d.denumire}` }), el("span", { clasa: "ca-cell-sub", text: d.amplasare })),
+          el("td", { text: d.stare }),
+          el("td", { clasa: "ca-num", text: String(d.stoc_curent) }),
+          el("td", { clasa: "ca-num", text: String(d.suma_miscari) }),
+          el("td", { clasa: "ca-num ca-var-minus", text: (d.diferenta > 0 ? "+" : "") + d.diferenta })
+        )
+      )
+    );
+
+    // 2. Opriri inconsistente
+    const opr = intg.opriri_inconsistente || [];
+    const bOpr = document.getElementById("int-opriri-badge");
+    bOpr.textContent = opr.length === 0 ? "OK" : `${opr.length} anomalii`;
+    bOpr.className = "ca-chip " + (opr.length === 0 ? "ca-chip-verde" : "ca-chip-rosu");
+    document.getElementById("int-card-opriri").classList.toggle("ca-anomalie", opr.length > 0);
+    document.getElementById("int-opriri-ok").hidden = opr.length > 0;
+    document.getElementById("int-opriri-wrap").hidden = opr.length === 0;
+    document.getElementById("int-opriri-body").replaceChildren(
+      ...opr.map((o) =>
+        el(
+          "tr",
+          { clasa: "ca-row-critic" },
+          el("td", {}, el("span", { clasa: "ca-cell-main", text: o.echipament }), el("span", { clasa: "ca-cell-sub", text: o.hala })),
+          el("td", {}, el("span", { clasa: "ca-cell-sub", text: `Oprit: ${formateazaData(o.oprita_la)}` }), el("span", { clasa: "ca-cell-sub", text: `Finaliz: ${formateazaData(o.finalizata_la)}` })),
+          el("td", { text: o.motiv })
+        )
+      )
+    );
+
+    // 3. Echipamente fără coordonate pe hartă
+    const harta = intg.echipamente_fara_harta || [];
+    const bHarta = document.getElementById("int-harta-badge");
+    bHarta.textContent = harta.length === 0 ? "OK" : `${harta.length} incomplete`;
+    bHarta.className = "ca-chip " + (harta.length === 0 ? "ca-chip-verde" : "ca-chip-portocaliu");
+    document.getElementById("int-card-harta").classList.toggle("ca-anomalie", harta.length > 0);
+    document.getElementById("int-harta-ok").hidden = harta.length > 0;
+    document.getElementById("int-harta-wrap").hidden = harta.length === 0;
+    document.getElementById("int-harta-body").replaceChildren(
+      ...harta.map((e) =>
+        el(
+          "tr",
+          {},
+          el("td", { clasa: "ca-cell-main", text: `${e.denumire} (${e.cod})` }),
+          el("td", { text: e.hala }),
+          el("td", {}, el("span", { clasa: "ca-chip ca-chip-portocaliu", text: e.lipsuri }))
+        )
+      )
+    );
+  }
+
+  function randeazaJurnalUnificat(jurnal) {
+    document.getElementById("audit-jurnal-count").textContent = String(jurnal.length);
+    const body = document.getElementById("audit-jurnal-body");
+    const gol = document.getElementById("audit-jurnal-gol");
+
+    if (jurnal.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    const mapSursa = {
+      securitate: "ca-chip-rosu",
+      conturi: "ca-chip-verde",
+      resetari: "ca-chip-portocaliu",
+      stoc: "ca-chip-albastru",
+      interventii: "ca-chip-galben",
+    };
+
+    body.replaceChildren(
+      ...jurnal.map((ev) =>
+        el(
+          "tr",
+          { clasa: ev.severitate === "alerta" ? "ca-row-critic" : "" },
+          el("td", { text: formateazaData(ev.moment) }),
+          el("td", {}, el("span", { clasa: "ca-chip " + (mapSursa[ev.sursa] || "ca-chip-neutru"), text: ev.sursa_eticheta })),
+          el("td", { clasa: "ca-cell-main", text: ev.eveniment }),
+          el("td", { text: ev.actor }),
+          el("td", { text: ev.detalii })
+        )
+      )
+    );
+  }
+
+  // Evenimente Tab 5
+  formAudit.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    incarcaAudit();
+  });
+
+  document.getElementById("btn-audit-reset").addEventListener("click", () => {
+    formAudit.reset();
+    incarcaAudit();
+  });
+
+  document.querySelectorAll("[data-audit-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tinta = btn.dataset.auditView;
+      document.querySelectorAll("[data-audit-view]").forEach((b) => {
+        const activ = b === btn;
+        b.classList.toggle("activ", activ);
+        b.setAttribute("aria-selected", activ ? "true" : "false");
+      });
+      ["securitate", "conturi", "integritate"].forEach((v) => {
+        const p = document.getElementById("audit-view-" + v);
+        if (p) {
+          p.hidden = v !== tinta;
+        }
+      });
+    });
+  });
+
+  document.getElementById("btn-audit-export").addEventListener("click", () => {
+    const params = parametriAudit();
+    params.set("sectiune", document.getElementById("audit-export-sectiune").value);
+    params.set("delimitator", document.getElementById("audit-export-sep").value);
+    window.location.href = `${RUTE.auditExport}?${params.toString()}`;
+  });
+
+  // =========================================================================
   // EVENIMENTE GLOBALE & POLLING
   // =========================================================================
 
@@ -1612,6 +2737,10 @@
       incarcaInventar(stare.inventarPagina);
     } else if (stare.tabActiv === "praguri") {
       incarcaPraguri();
+    } else if (stare.tabActiv === "mentenanta") {
+      incarcaMentenanta();
+    } else if (stare.tabActiv === "audit") {
+      incarcaAudit();
     } else {
       incarcaTablou();
     }

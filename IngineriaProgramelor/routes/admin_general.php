@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AdminGeneral\AnalizaMentenantaController;
+use App\Http\Controllers\AdminGeneral\AuditSecuritateController;
 use App\Http\Controllers\AdminGeneral\CentruAdminController;
 use App\Http\Controllers\AdminGeneral\RapoarteInventarController;
 use Illuminate\Support\Facades\Route;
@@ -19,4 +21,10 @@ Route::middleware(['autentificat', 'rol:administrator_general'])
         Route::get('/praguri-date', [RapoarteInventarController::class, 'datePraguri'])->name('centru-admin.praguri-date');
         Route::post('/praguri-salveaza', [RapoarteInventarController::class, 'salveazaPraguri'])->name('centru-admin.praguri-salveaza');
         Route::get('/praguri-export', [RapoarteInventarController::class, 'exportReaprovizionareCsv'])->name('centru-admin.praguri-export');
+
+        // Etapa 3: Tab 4 (Analiză Mentenanță, Downtime & Rapoarte Operator) + Tab 5 (Audit, Securitate & Integritate DB)
+        Route::get('/mentenanta-date', [AnalizaMentenantaController::class, 'date'])->name('centru-admin.mentenanta-date');
+        Route::get('/mentenanta-export', [AnalizaMentenantaController::class, 'exportCsv'])->name('centru-admin.mentenanta-export');
+        Route::get('/audit-date', [AuditSecuritateController::class, 'date'])->name('centru-admin.audit-date');
+        Route::get('/audit-export', [AuditSecuritateController::class, 'exportCsv'])->name('centru-admin.audit-export');
     });

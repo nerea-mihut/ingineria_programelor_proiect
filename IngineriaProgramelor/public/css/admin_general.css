@@ -1192,3 +1192,55 @@ input:focus-visible {
     width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   Etapa 3 — Tab 4 (Mentenanță & Downtime) și Tab 5 (Audit & Integritate DB)
+   ========================================================================== */
+
+.ca-policy-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.ca-momente-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ca-momente-list span {
+  color: var(--muted);
+}
+
+.ca-momente-list strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ca-detalii-mic {
+  max-width: 260px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.ca-detalii-mic strong {
+  color: var(--text);
+}
+
+.ca-integrity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.ca-card.ca-anomalie {
+  border-color: #ef444477;
+  background: linear-gradient(180deg, #ef444412 0%, var(--card) 85px);
+}
