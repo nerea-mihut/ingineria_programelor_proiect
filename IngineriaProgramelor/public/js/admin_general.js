@@ -1,12 +1,21 @@
 "use strict";
 
 // Centru de Comandă, Raportare & Audit (administrator_general).
-// Etapa 1: Management 6 tab-uri + Tab 1 complet funcțional (KPI live, coadă P1 RF-019,
-// alertă C-27, grafice SVG native 100% locale, polling automat 30s).
+// Etapa 1: Management 6 tab-uri + Tab 1 (KPI live, coadă P1 RF-019, alertă C-27, grafice SVG).
+// Etapa 2: Tab 2 (Rapoarte Avansate Inventar C-32 & C-11) + Tab 3 (Alerte Stoc & Editor Praguri Minime C-08).
 (function () {
   const dataset = document.body.dataset;
-  const URL_TABLOU = dataset.tablouUrl;
-  const URL_LOGIN = dataset.loginUrl || "/login";
+  const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+  const RUTE = {
+    tablou: dataset.tablouUrl,
+    inventar: dataset.inventarUrl,
+    inventarExport: dataset.inventarExportUrl,
+    praguri: dataset.praguriUrl,
+    praguriSalveaza: dataset.praguriSalveazaUrl,
+    praguriExport: dataset.praguriExportUrl,
+    login: dataset.loginUrl || "/login",
+  };
 
   const TABURI_VALIDE = ["tablou", "inventar", "praguri", "mentenanta", "audit", "export"];
 
@@ -18,17 +27,30 @@
     autoRefresh: true,
     timer: null,
     dateTablou: null,
+
+    // Etapa 2 — Tab 2
+    inventarIncarcat: false,
+    inventarPagina: 1,
+    inventarSubView: "stoc",
+    dateInventar: null,
+
+    // Etapa 2 — Tab 3
+    praguriIncarcate: false,
+    datePraguri: null,
+    modificariPraguri: new Map(), // id_articol -> pragNou (int)
+    timerToast: null,
   };
 
-  // Elemente DOM
+  // Elemente DOM comune
   const liveDot = document.getElementById("live-dot");
   const liveText = document.getElementById("live-text");
   const toggleAuto = document.getElementById("toggle-auto");
   const btnReincarca = document.getElementById("btn-reincarca");
   const tablouEroare = document.getElementById("tablou-eroare");
   const tooltip = document.getElementById("ca-tooltip");
+  const toast = document.getElementById("ca-toast");
 
-  // ----- Utilitare DOM & Formatare -----
+  // ----- Utilitare DOM, Formatare & Fetch -----
 
   function el(tag, optiuni = {}, ...copii) {
     const nod = document.createElement(tag);
@@ -102,6 +124,55 @@
     return `${m[3]}.${m[2]}.${m[1]} ${m[4]}${m[5] ? ":" + m[5] : ""}`;
   }
 
+  function dataIsoOffset(zileInapoi) {
+    const d = new Date();
+    d.setDate(d.getDate() - zileInapoi);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function arataToast(mesaj, esteEroare = false) {
+    toast.textContent = mesaj;
+    toast.className = "ca-toast" + (esteEroare ? " eroare" : "");
+    toast.hidden = false;
+    clearTimeout(stare.timerToast);
+    stare.timerToast = setTimeout(() => {
+      toast.hidden = true;
+    }, 4500);
+  }
+
+  async function cereJson(url, corpPost = null) {
+    const optiuni = {
+      method: corpPost !== null ? "POST" : "GET",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    };
+
+    if (corpPost !== null) {
+      optiuni.headers["Content-Type"] = "application/json";
+      optiuni.headers["X-CSRF-TOKEN"] = CSRF_TOKEN;
+      optiuni.body = JSON.stringify(corpPost);
+    }
+
+    const raspuns = await fetch(url, optiuni);
+
+    if (raspuns.redirected || raspuns.status === 401 || raspuns.status === 419) {
+      window.location.href = RUTE.login;
+      throw new Error("Sesiunea a expirat.");
+    }
+
+    const date = await raspuns.json().catch(() => ({}));
+
+    if (!raspuns.ok || date.succes === false) {
+      throw new Error(date.mesaj || "Operația nu a putut fi finalizată.");
+    }
+
+    return date;
+  }
+
   function arataTooltip(eveniment, titlu, linii) {
     tooltip.replaceChildren(
       el("strong", { text: titlu }),
@@ -132,6 +203,23 @@
     tooltip.hidden = true;
   }
 
+  function populeazaSelect(selectEl, valori, textImplicit, functieLabel = null, functieValoare = null) {
+    const valCurenta = selectEl.value;
+    const optiuni = [el("option", { value: "", text: textImplicit })];
+
+    valori.forEach((item) => {
+      const val = functieValoare ? String(functieValoare(item)) : String(item);
+      const txt = functieLabel ? String(functieLabel(item)) : String(item);
+      optiuni.push(el("option", { value: val, text: txt }));
+    });
+
+    selectEl.replaceChildren(...optiuni);
+
+    if (valCurenta !== "" && Array.from(selectEl.options).some((o) => o.value === valCurenta)) {
+      selectEl.value = valCurenta;
+    }
+  }
+
   // ----- Navigare Tab-uri -----
 
   function activeazaTab(numeTab, actualizeazaHash = true) {
@@ -154,36 +242,30 @@
     if (actualizeazaHash && window.location.hash !== "#" + tinta) {
       history.replaceState(null, "", "#" + tinta);
     }
+
+    // Încărcare la cerere (lazy) pentru Tab 2 și Tab 3
+    if (tinta === "inventar" && !stare.inventarIncarcat) {
+      incarcaInventar(1);
+    } else if (tinta === "praguri" && !stare.praguriIncarcate) {
+      incarcaPraguri();
+    }
   }
 
   document.querySelectorAll(".ca-tab").forEach((btn) => {
     btn.addEventListener("click", () => activeazaTab(btn.dataset.tab));
   });
 
-  // ----- Încărcare Date Tab 1 -----
+  // =========================================================================
+  // TAB 1: TABLOU DE BORD EXECUTIV & SUPRAVEGHERE LIVE
+  // =========================================================================
 
   async function incarcaTablou() {
     btnReincarca.disabled = true;
     tablouEroare.hidden = true;
 
     try {
-      const url = `${URL_TABLOU}?zile=${encodeURIComponent(stare.zileGrafic)}`;
-      const raspuns = await fetch(url, {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-
-      if (raspuns.redirected || raspuns.status === 401 || raspuns.status === 419) {
-        window.location.href = URL_LOGIN;
-        return;
-      }
-
-      const date = await raspuns.json().catch(() => ({}));
-
-      if (!raspuns.ok || date.succes === false) {
-        throw new Error(date.mesaj || "Nu s-au putut încărca datele live.");
-      }
+      const url = `${RUTE.tablou}?zile=${encodeURIComponent(stare.zileGrafic)}`;
+      const date = await cereJson(url);
 
       stare.dateTablou = date;
       randeazaTablou(date);
@@ -213,8 +295,6 @@
     badgeTab.hidden = nrUrgente === 0;
   }
 
-  // ----- Randare KPI -----
-
   function randeazaKpi(kpi) {
     const eq = kpi.echipamente;
     const ses = kpi.sesizari;
@@ -222,7 +302,6 @@
     const sec = kpi.securitate;
     const perf = kpi.performanta_30z;
 
-    // 1. Disponibilitate hală
     const dispVal = document.getElementById("kpi-disp-val");
     const dispBadge = document.getElementById("kpi-disp-badge");
     const dispSub = document.getElementById("kpi-disp-sub");
@@ -244,7 +323,6 @@
       el("span", { clasa: "ca-mini-pill albastru", text: `${eq.in_asteptare} în așteptare` })
     );
 
-    // 2. Sesizări deschise
     const sesVal = document.getElementById("kpi-sesizari-val");
     const p1Badge = document.getElementById("kpi-p1-badge");
     const sesSub = document.getElementById("kpi-sesizari-sub");
@@ -263,7 +341,6 @@
       el("span", { clasa: "ca-mini-pill albastru", text: `${ses.in_asteptare} în așteptare` })
     );
 
-    // 3. Alerte stoc (C-08)
     const stVal = document.getElementById("kpi-stoc-val");
     const stBadge = document.getElementById("kpi-stoc-badge");
     const stSub = document.getElementById("kpi-stoc-sub");
@@ -279,7 +356,6 @@
       el("span", { clasa: "ca-mini-pill portocaliu", text: `${st.unitati_neutilizabile} neutilizabile` })
     );
 
-    // 4. Conturi & Securitate
     const secVal = document.getElementById("kpi-sec-val");
     const secBadge = document.getElementById("kpi-sec-badge");
     const secSub = document.getElementById("kpi-sec-sub");
@@ -295,7 +371,6 @@
       el("span", { clasa: "ca-mini-pill" + (sec.cereri_resetare_asteptare > 0 ? " portocaliu" : ""), text: `${sec.cereri_resetare_asteptare} resetări` })
     );
 
-    // 5. Downtime 30z
     const downVal = document.getElementById("kpi-down-val");
     const downBadge = document.getElementById("kpi-down-badge");
     const downSub = document.getElementById("kpi-down-sub");
@@ -305,7 +380,6 @@
     downBadge.className = "ca-chip " + (perf.opriri_active > 0 ? "ca-chip-rosu" : "ca-chip-verde");
     downSub.textContent = "Cumulat din opriri active și închise în ultimele 30 de zile";
 
-    // 6. MTTR & MTTA 30z
     const mttrVal = document.getElementById("kpi-mttr-val");
     const mttrBadge = document.getElementById("kpi-mttr-badge");
     const mttrSub = document.getElementById("kpi-mttr-sub");
@@ -316,8 +390,6 @@
       `MTTA (timp mediu preluare): ` +
       (perf.mtta_secunde !== null ? formateazaDurata(perf.mtta_secunde) : "fără date în ultimele 30 zile");
   }
-
-  // ----- Randare Alerte C-27 -----
 
   function randeazaAlerteC27(alerte) {
     const card = document.getElementById("bloc-alerte-c27");
@@ -363,8 +435,6 @@
     body.replaceChildren(...randuri);
   }
 
-  // ----- Grafic 1: Distribuția stării utilajelor pe hale (SVG nativ) -----
-
   function randeazaGraficHale(hale) {
     const container = document.getElementById("chart-hale");
 
@@ -402,7 +472,6 @@
       const y = padTop + idx * rowH;
       const barY = y + 8;
 
-      // Etichetă hală
       const label = svgEl("text", {
         x: padLeft - 10,
         y: barY + 11,
@@ -424,7 +493,6 @@
       sub.textContent = `${h.total} utilaje`;
       svg.append(sub);
 
-      // Fundal bară
       svg.append(
         svgEl("rect", {
           x: padLeft,
@@ -468,7 +536,6 @@
         offsetX += segW;
       });
 
-      // Procent disponibilitate dreapta
       const pct = svgEl("text", {
         x: padLeft + barW + 10,
         y: barY + 15,
@@ -482,8 +549,6 @@
 
     container.replaceChildren(svg);
   }
-
-  // ----- Grafic 2: Evoluție zilnică Sesizări vs Mișcări de stoc (SVG nativ) -----
 
   function randeazaGraficEvolutie(zile) {
     const container = document.getElementById("chart-evolutie");
@@ -508,7 +573,6 @@
       4,
       ...zile.map((z) => Math.max(Number(z.miscari_stoc || 0), Number(z.sesizari || 0)))
     );
-    // Rotunjim în sus la un multiplu curat pentru axe.
     const yMax = Math.ceil(maxVal / 2) * 2;
 
     const svg = svgEl("svg", {
@@ -517,7 +581,6 @@
       "aria-label": "Evoluție zilnică sesizări și mișcări de stoc",
     });
 
-    // Linii orizontale de grilă (4 trepte)
     const trepte = 4;
     for (let i = 0; i <= trepte; i++) {
       const val = Math.round((yMax / trepte) * i);
@@ -556,7 +619,6 @@
       const valEliberari = Number(z.eliberari || 0);
       const valSesizari = Number(z.sesizari || 0);
 
-      // Bară mișcări stoc (portocaliu)
       if (valMiscari > 0) {
         const hM = (valMiscari / yMax) * plotH;
         svg.append(
@@ -572,7 +634,6 @@
         );
       }
 
-      // Bară eliberări (albastru, suprapusă subtil sau alăturată)
       if (valEliberari > 0) {
         const hE = (valEliberari / yMax) * plotH;
         svg.append(
@@ -591,7 +652,6 @@
       const yS = padTop + plotH - (valSesizari / yMax) * plotH;
       puncteSesizari.push({ x: cx, y: yS, val: valSesizari });
 
-      // Etichetă axă X
       if (idx % pasEticheta === 0 || idx === zile.length - 1) {
         const lbl = svgEl("text", {
           x: cx,
@@ -605,7 +665,6 @@
       }
     });
 
-    // Linie + puncte pentru sesizări (roșu)
     if (puncteSesizari.length > 1) {
       const d = puncteSesizari
         .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
@@ -637,7 +696,6 @@
       }
     });
 
-    // Zone transparente interactive pe fiecare zi (hover tooltip precis)
     zile.forEach((z, idx) => {
       const x = padLeft + idx * stepX;
       const hit = svgEl("rect", {
@@ -670,8 +728,6 @@
 
     container.replaceChildren(svg);
   }
-
-  // ----- Randare Coadă Operativă Live (RF-019) -----
 
   function badgeStadiu(r) {
     if (r.stadiu === "nepreluata") {
@@ -759,7 +815,770 @@
     body.replaceChildren(...randuri);
   }
 
-  // ----- Evenimente & Polling -----
+  // =========================================================================
+  // TAB 2: RAPOARTE AVANSATE DE INVENTAR (C-32, C-11, C-09)
+  // =========================================================================
+
+  const formInv = document.getElementById("form-inv-filtre");
+  const invEroare = document.getElementById("inv-eroare");
+
+  function parametriInventar(pagina = 1) {
+    const params = new URLSearchParams();
+    const fd = new FormData(formInv);
+
+    for (const [k, v] of fd.entries()) {
+      const val = String(v).trim();
+      if (val !== "") {
+        params.set(k, val);
+      }
+    }
+
+    params.set("sub_prag", formInv.elements.sub_prag.checked ? "1" : "0");
+    params.set("include_arhivate", formInv.elements.include_arhivate.checked ? "1" : "0");
+    params.set("pagina", String(pagina));
+
+    return params;
+  }
+
+  async function incarcaInventar(pagina = 1) {
+    const btnAplica = document.getElementById("btn-inv-aplica");
+    btnAplica.disabled = true;
+    invEroare.hidden = true;
+    stare.inventarPagina = pagina;
+
+    try {
+      const params = parametriInventar(pagina);
+      const date = await cereJson(`${RUTE.inventar}?${params.toString()}`);
+
+      stare.inventarIncarcat = true;
+      stare.dateInventar = date;
+      randeazaInventar(date);
+    } catch (err) {
+      invEroare.textContent = err.message || "Raportul de inventar nu a putut fi încărcat.";
+      invEroare.hidden = false;
+    } finally {
+      btnAplica.disabled = false;
+    }
+  }
+
+  function randeazaInventar(date) {
+    const opt = date.optiuni || {};
+    populeazaSelect(document.getElementById("inv-sel-categorie"), opt.categorii || [], "Toate categoriile");
+    populeazaSelect(document.getElementById("inv-sel-hala"), opt.hale || [], "Toate halele");
+    populeazaSelect(document.getElementById("inv-sel-rotomat"), opt.rotomate || [], "Toate rotomatele", (v) => `Rotomat ${v}`);
+    populeazaSelect(document.getElementById("inv-sel-raft"), opt.rafturi || [], "Toate rafturile", (v) => `Raft ${v}`);
+    populeazaSelect(
+      document.getElementById("inv-sel-utilizator"),
+      opt.utilizatori || [],
+      "Toți utilizatorii",
+      (u) => u.nume + (u.activ ? "" : " (inactiv)"),
+      (u) => u.id
+    );
+
+    const s = date.sumar;
+
+    // KPI-uri Tab 2
+    document.getElementById("inv-kpi-articole").textContent = String(s.articole_potrivite);
+    const subPragBadge = document.getElementById("inv-kpi-subprag-badge");
+    subPragBadge.textContent = `${s.articole_sub_prag} sub prag`;
+    subPragBadge.className = "ca-chip " + (s.articole_sub_prag > 0 ? "ca-chip-portocaliu" : "ca-chip-verde");
+    document.getElementById("inv-kpi-articole-sub").textContent = "Articole care respectă filtrele curente";
+
+    document.getElementById("inv-kpi-total").textContent = `${s.unitati_utilizabile} / ${s.unitati_totale}`;
+    document.getElementById("inv-kpi-util-badge").textContent = "Utilizabil / Total";
+    document.getElementById("inv-kpi-total-sub").textContent = "Unități disponibile pentru intervenții";
+
+    const neutilTotal = s.unitati_defecte + s.unitati_de_verificat;
+    document.getElementById("inv-kpi-neutil").textContent = String(neutilTotal);
+    document.getElementById("inv-kpi-neutil-badge").textContent = `${s.pondere_neutilizabil_procent}% din stoc`;
+    document.getElementById("inv-kpi-neutil-sub").textContent =
+      `${s.unitati_defecte} defecte · ${s.unitati_de_verificat} de verificat`;
+
+    document.getElementById("inv-kpi-miscari").textContent = String(s.miscari_total);
+    document.getElementById("inv-kpi-consum-badge").textContent = `${s.consum_eliberat_buc} buc. eliberate`;
+    document.getElementById("inv-kpi-miscari-sub").textContent =
+      `+${s.miscari_intrari} intrări · -${s.miscari_iesiri} ieșiri`;
+
+    // Vedere 2.1: Grafic categorii + Tabel hale + Tabel stoc curent
+    randeazaGraficCategorii(date.agregare_categorii || []);
+    randeazaTabelHaleInventar(date.agregare_hale || []);
+    randeazaTabelStocCurent(date.stoc_curent || []);
+
+    // Vedere 2.2: Mișcări filtrate + paginare
+    randeazaMiscariInventar(date.miscari);
+
+    // Vedere 2.3: Consum pe echipamente + top articole + registru C-11
+    randeazaConsumSiNeutilizabil(
+      date.consum_echipamente || [],
+      date.top_articole_consum || [],
+      date.stoc_neutilizabil || []
+    );
+  }
+
+  function randeazaGraficCategorii(categorii) {
+    const container = document.getElementById("chart-inv-categorii");
+
+    if (!categorii || categorii.length === 0) {
+      container.replaceChildren(
+        el("div", { clasa: "ca-chart-empty", text: "Nu există categorii de afișat pentru filtrele curente." })
+      );
+      return;
+    }
+
+    const lista = categorii.slice(0, 10);
+    const width = 560;
+    const rowH = 38;
+    const padTop = 8;
+    const padLeft = 140;
+    const padRight = 56;
+    const barW = width - padLeft - padRight;
+    const barH = 18;
+    const height = padTop + lista.length * rowH + 8;
+    const maxTotal = Math.max(1, ...lista.map((c) => Number(c.total || 0)));
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": "Distribuție stoc pe categorii",
+    });
+
+    const segmente = [
+      { cheie: "utilizabil", nume: "Utilizabil", culoare: "#22c55e" },
+      { cheie: "defect", nume: "Defect", culoare: "#ef4444" },
+      { cheie: "de_verificat", nume: "De verificat", culoare: "#eab308" },
+    ];
+
+    lista.forEach((cat, idx) => {
+      const y = padTop + idx * rowH;
+      const barY = y + 8;
+
+      const lbl = svgEl("text", {
+        x: padLeft - 10,
+        y: barY + 13,
+        fill: "#f6f6f8",
+        "font-size": 12,
+        "font-weight": 600,
+        "text-anchor": "end",
+      });
+      lbl.textContent = cat.categorie.length > 17 ? cat.categorie.slice(0, 16) + "…" : cat.categorie;
+      svg.append(lbl);
+
+      svg.append(
+        svgEl("rect", {
+          x: padLeft,
+          y: barY,
+          width: barW,
+          height: barH,
+          rx: 5,
+          fill: "#25262a",
+        })
+      );
+
+      let offsetX = padLeft;
+      segmente.forEach((seg) => {
+        const val = Number(cat[seg.cheie] || 0);
+        if (val <= 0) {
+          return;
+        }
+        const segW = (val / maxTotal) * barW;
+        const rect = svgEl("rect", {
+          x: offsetX,
+          y: barY,
+          width: Math.max(2, segW),
+          height: barH,
+          rx: 2,
+          fill: seg.culoare,
+          style: "cursor: pointer;",
+        });
+
+        const linii = [
+          `Articole: ${cat.articole} (${cat.sub_prag} sub prag)`,
+          `Utilizabil: ${cat.utilizabil} · Defect: ${cat.defect} · De verificat: ${cat.de_verificat}`,
+        ];
+        rect.addEventListener("mouseenter", (ev) => arataTooltip(ev, cat.categorie, linii));
+        rect.addEventListener("mousemove", pozitioneazaTooltip);
+        rect.addEventListener("mouseleave", ascundeTooltip);
+
+        svg.append(rect);
+        offsetX += segW;
+      });
+
+      const tot = svgEl("text", {
+        x: padLeft + barW + 8,
+        y: barY + 13,
+        fill: "#d4d4d8",
+        "font-size": 12,
+        "font-weight": 700,
+      });
+      tot.textContent = String(cat.total);
+      svg.append(tot);
+    });
+
+    container.replaceChildren(svg);
+  }
+
+  function randeazaTabelHaleInventar(hale) {
+    const body = document.getElementById("inv-hale-body");
+    const gol = document.getElementById("inv-hale-gol");
+
+    if (hale.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    body.replaceChildren(
+      ...hale.map((h) =>
+        el(
+          "tr",
+          {},
+          el("td", { clasa: "ca-cell-main", text: h.hala }),
+          el("td", { clasa: "ca-num", text: String(h.utilizabil) }),
+          el("td", { clasa: "ca-num", text: String(h.defect) }),
+          el("td", { clasa: "ca-num", text: String(h.de_verificat) }),
+          el("td", { clasa: "ca-num ca-cell-main", text: String(h.total) })
+        )
+      )
+    );
+  }
+
+  function randeazaTabelStocCurent(articole) {
+    const count = document.getElementById("inv-stoc-count");
+    const body = document.getElementById("inv-stoc-body");
+    const gol = document.getElementById("inv-stoc-gol");
+
+    count.textContent = String(articole.length);
+
+    if (articole.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    body.replaceChildren(
+      ...articole.map((a) => {
+        let chip;
+        if (a.arhivat) {
+          chip = el("span", { clasa: "ca-chip ca-chip-neutru", text: "Arhivat" });
+        } else if (a.utilizabil === 0) {
+          chip = el("span", { clasa: "ca-chip ca-chip-rosu", text: "Stoc 0" });
+        } else if (a.sub_prag) {
+          chip = el("span", { clasa: "ca-chip ca-chip-portocaliu", text: "Sub prag" });
+        } else {
+          chip = el("span", { clasa: "ca-chip ca-chip-verde", text: "OK" });
+        }
+
+        return el(
+          "tr",
+          { clasa: !a.arhivat && a.utilizabil === 0 ? "ca-row-critic" : "" },
+          el("td", { clasa: "ca-cell-main", text: a.cod }),
+          el(
+            "td",
+            {},
+            el("span", { clasa: "ca-cell-main", text: a.denumire }),
+            el("span", { clasa: "ca-cell-sub", text: a.producator })
+          ),
+          el("td", { text: a.categorie }),
+          el("td", { text: a.amplasare }),
+          el("td", { clasa: "ca-num ca-cell-main", text: String(a.utilizabil) }),
+          el("td", { clasa: "ca-num", text: String(a.defect) }),
+          el("td", { clasa: "ca-num", text: String(a.de_verificat) }),
+          el("td", { clasa: "ca-num", text: String(a.total) }),
+          el("td", { clasa: "ca-num", text: String(a.prag_minim) }),
+          el("td", {}, chip)
+        );
+      })
+    );
+  }
+
+  function badgeTipMiscare(tip, eticheta) {
+    const map = {
+      receptie: "ca-chip-verde",
+      eliberare: "ca-chip-albastru",
+      corectie: "ca-chip-portocaliu",
+      eliminare: "ca-chip-rosu",
+      reintroducere: "ca-chip-galben",
+    };
+    return el("span", { clasa: "ca-chip " + (map[tip] || "ca-chip-neutru"), text: eticheta });
+  }
+
+  function randeazaMiscariInventar(m) {
+    const count = document.getElementById("inv-miscari-count");
+    const sumar = document.getElementById("inv-miscari-sumar");
+    const pagInfo = document.getElementById("inv-pag-info");
+    const btnPrev = document.getElementById("inv-pag-prev");
+    const btnNext = document.getElementById("inv-pag-next");
+    const body = document.getElementById("inv-miscari-body");
+    const gol = document.getElementById("inv-miscari-gol");
+
+    count.textContent = String(m.total);
+    sumar.textContent = `Total ${m.total} mișcări filtrate · Intrări: +${m.intrari} buc. · Ieșiri: -${m.iesiri} buc.`;
+    pagInfo.textContent = `Pagina ${m.pagina} / ${m.total_pagini}`;
+    btnPrev.disabled = m.pagina <= 1;
+    btnNext.disabled = m.pagina >= m.total_pagini;
+
+    if (!m.randuri || m.randuri.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      return;
+    }
+
+    gol.hidden = true;
+    body.replaceChildren(
+      ...m.randuri.map((r) => {
+        const varText = r.variatie > 0 ? `+${r.variatie}` : String(r.variatie);
+        const legatura = r.id_interventie
+          ? `#${r.id_interventie}${r.echipament ? " · " + r.echipament : ""}`
+          : "—";
+
+        return el(
+          "tr",
+          {},
+          el("td", { text: formateazaData(r.moment) }),
+          el("td", {}, badgeTipMiscare(r.tip, r.tip_eticheta)),
+          el("td", { clasa: "ca-num " + (r.variatie > 0 ? "ca-var-plus" : "ca-var-minus"), text: varText }),
+          el(
+            "td",
+            {},
+            el("span", { clasa: "ca-cell-main", text: r.cod }),
+            el("span", { clasa: "ca-cell-sub", text: `${r.denumire} (${r.categorie})` })
+          ),
+          el("td", { text: r.amplasare }),
+          el("td", { text: r.stare_eticheta }),
+          el("td", { text: r.motiv }),
+          el("td", { text: r.utilizator }),
+          el("td", { text: legatura })
+        );
+      })
+    );
+  }
+
+  function randeazaConsumSiNeutilizabil(peEchipamente, topArticole, neutilizabil) {
+    const eqBody = document.getElementById("inv-consum-eq-body");
+    const eqGol = document.getElementById("inv-consum-eq-gol");
+
+    if (peEchipamente.length === 0) {
+      eqBody.replaceChildren();
+      eqGol.hidden = false;
+    } else {
+      eqGol.hidden = true;
+      eqBody.replaceChildren(
+        ...peEchipamente.map((e) =>
+          el(
+            "tr",
+            {},
+            el(
+              "td",
+              {},
+              el("span", { clasa: "ca-cell-main", text: e.echipament_denumire }),
+              el("span", { clasa: "ca-cell-sub", text: `${e.echipament_cod} · ${e.hala}` })
+            ),
+            el("td", { clasa: "ca-num", text: String(e.interventii) }),
+            el("td", { clasa: "ca-num", text: String(e.eliberari) }),
+            el("td", { clasa: "ca-num ca-cell-main", text: String(e.bucati) }),
+            el("td", { text: e.piese_principale || "—" })
+          )
+        )
+      );
+    }
+
+    const artBody = document.getElementById("inv-consum-art-body");
+    const artGol = document.getElementById("inv-consum-art-gol");
+
+    if (topArticole.length === 0) {
+      artBody.replaceChildren();
+      artGol.hidden = false;
+    } else {
+      artGol.hidden = true;
+      artBody.replaceChildren(
+        ...topArticole.map((a) =>
+          el(
+            "tr",
+            {},
+            el(
+              "td",
+              {},
+              el("span", { clasa: "ca-cell-main", text: a.cod }),
+              el("span", { clasa: "ca-cell-sub", text: a.denumire })
+            ),
+            el("td", { text: a.categorie }),
+            el("td", { clasa: "ca-num", text: String(a.eliberari) }),
+            el("td", { clasa: "ca-num ca-cell-main", text: String(a.bucati) }),
+            el("td", { clasa: "ca-num", text: String(a.echipamente_distincte) })
+          )
+        )
+      );
+    }
+
+    const nCount = document.getElementById("inv-neutil-count");
+    const nBody = document.getElementById("inv-neutil-body");
+    const nGol = document.getElementById("inv-neutil-gol");
+
+    nCount.textContent = String(neutilizabil.length);
+
+    if (neutilizabil.length === 0) {
+      nBody.replaceChildren();
+      nGol.hidden = false;
+    } else {
+      nGol.hidden = true;
+      nBody.replaceChildren(
+        ...neutilizabil.map((n) =>
+          el(
+            "tr",
+            {},
+            el("td", { clasa: "ca-cell-main", text: n.cod }),
+            el(
+              "td",
+              {},
+              el("span", { clasa: "ca-cell-main", text: n.denumire }),
+              el("span", { clasa: "ca-cell-sub", text: n.producator })
+            ),
+            el("td", { text: n.categorie }),
+            el("td", { text: n.amplasare }),
+            el(
+              "td",
+              {},
+              el("span", {
+                clasa: "ca-chip " + (n.stare === "defecta" ? "ca-chip-rosu" : "ca-chip-galben"),
+                text: n.stare_eticheta,
+              })
+            ),
+            el("td", { clasa: "ca-num ca-cell-main", text: String(n.cantitate) })
+          )
+        )
+      );
+    }
+  }
+
+  // Evenimente Tab 2
+  formInv.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    incarcaInventar(1);
+  });
+
+  document.getElementById("btn-inv-reset").addEventListener("click", () => {
+    formInv.reset();
+    document.querySelectorAll("#inv-perioade-rapide .ca-filter-chip").forEach((b) => {
+      b.classList.toggle("activ", b.dataset.zile === "");
+    });
+    incarcaInventar(1);
+  });
+
+  document.querySelectorAll("#inv-perioade-rapide .ca-filter-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#inv-perioade-rapide .ca-filter-chip").forEach((b) => {
+        b.classList.toggle("activ", b === btn);
+      });
+      const z = btn.dataset.zile;
+      if (z === "") {
+        formInv.elements.de_la.value = "";
+        formInv.elements.pana_la.value = "";
+      } else {
+        formInv.elements.de_la.value = dataIsoOffset(Number(z));
+        formInv.elements.pana_la.value = dataIsoOffset(0);
+      }
+      incarcaInventar(1);
+    });
+  });
+
+  document.querySelectorAll(".ca-subtab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tinta = btn.dataset.invView;
+      stare.inventarSubView = tinta;
+      document.querySelectorAll(".ca-subtab").forEach((b) => {
+        const activ = b === btn;
+        b.classList.toggle("activ", activ);
+        b.setAttribute("aria-selected", activ ? "true" : "false");
+      });
+      ["stoc", "miscari", "consum"].forEach((v) => {
+        const p = document.getElementById("inv-view-" + v);
+        if (p) {
+          p.hidden = v !== tinta;
+        }
+      });
+    });
+  });
+
+  document.getElementById("inv-pag-prev").addEventListener("click", () => {
+    if (stare.inventarPagina > 1) {
+      incarcaInventar(stare.inventarPagina - 1);
+    }
+  });
+
+  document.getElementById("inv-pag-next").addEventListener("click", () => {
+    const totalPag = stare.dateInventar?.miscari?.total_pagini || 1;
+    if (stare.inventarPagina < totalPag) {
+      incarcaInventar(stare.inventarPagina + 1);
+    }
+  });
+
+  document.getElementById("btn-inv-export").addEventListener("click", () => {
+    const params = parametriInventar(1);
+    params.delete("pagina");
+    params.set("sectiune", document.getElementById("inv-export-sectiune").value);
+    params.set("delimitator", document.getElementById("inv-export-sep").value);
+    window.location.href = `${RUTE.inventarExport}?${params.toString()}`;
+  });
+
+  // =========================================================================
+  // TAB 3: ALERTE STOC & EDITOR PRAGURI MINIME (C-08)
+  // =========================================================================
+
+  const pragEroare = document.getElementById("prag-eroare");
+  const pragDoarAlerte = document.getElementById("prag-doar-alerte");
+  const pragSelCategorie = document.getElementById("prag-sel-categorie");
+  const pragCautare = document.getElementById("prag-cautare");
+  const btnPragSalveazaTot = document.getElementById("btn-prag-salveaza-tot");
+  const btnPragAnuleaza = document.getElementById("btn-prag-anuleaza");
+
+  function actualizeazaButoaneBulkPraguri() {
+    const nr = stare.modificariPraguri.size;
+    btnPragSalveazaTot.textContent = `Salvează modificările (${nr})`;
+    btnPragSalveazaTot.disabled = nr === 0;
+    btnPragAnuleaza.disabled = nr === 0;
+  }
+
+  async function incarcaPraguri() {
+    pragEroare.hidden = true;
+    const params = new URLSearchParams();
+    params.set("doar_alerte", pragDoarAlerte.checked ? "1" : "0");
+    if (pragSelCategorie.value !== "") {
+      params.set("categorie", pragSelCategorie.value);
+    }
+    if (pragCautare.value.trim() !== "") {
+      params.set("cautare", pragCautare.value.trim());
+    }
+
+    try {
+      const date = await cereJson(`${RUTE.praguri}?${params.toString()}`);
+      stare.praguriIncarcate = true;
+      stare.datePraguri = date;
+      randeazaPraguri(date);
+    } catch (err) {
+      pragEroare.textContent = err.message || "Alertele și pragurile minime nu au putut fi încărcate.";
+      pragEroare.hidden = false;
+    }
+  }
+
+  function badgeCriticitate(cod) {
+    if (cod === "critic_zero") {
+      return el("span", { clasa: "ca-chip ca-chip-rosu", text: "CRITIC · Stoc 0" });
+    }
+    if (cod === "sub_prag") {
+      return el("span", { clasa: "ca-chip ca-chip-portocaliu", text: "Sub prag" });
+    }
+    if (cod === "la_prag") {
+      return el("span", { clasa: "ca-chip ca-chip-galben", text: "La prag" });
+    }
+    return el("span", { clasa: "ca-chip ca-chip-verde", text: "OK" });
+  }
+
+  function textEstimareEpuizare(zile) {
+    if (zile === 0 || zile === 0.0) {
+      return el("span", { clasa: "ca-chip ca-chip-rosu", text: "Epuizat (0 zile)" });
+    }
+    if (zile === null || zile === undefined) {
+      return el("span", { clasa: "ca-cell-sub", text: "Fără consum 30z" });
+    }
+    const cls = zile <= 7 ? "ca-chip-rosu" : zile <= 20 ? "ca-chip-portocaliu" : "ca-chip-neutru";
+    return el("span", { clasa: `ca-chip ${cls}`, text: `~${zile} zile` });
+  }
+
+  function randeazaPraguri(date) {
+    const s = date.sumar;
+    populeazaSelect(pragSelCategorie, date.categorii || [], "Toate categoriile");
+
+    document.getElementById("prag-kpi-zero").textContent = String(s.critic_zero);
+    document.getElementById("prag-kpi-sub").textContent = String(s.sub_prag);
+    document.getElementById("prag-kpi-la").textContent = String(s.la_prag);
+    document.getElementById("prag-kpi-deficit").textContent = `${s.deficit_total} buc.`;
+    document.getElementById("prag-kpi-active-badge").textContent = `${s.total_active} active`;
+
+    const lista = date.articole || [];
+    const count = document.getElementById("prag-count");
+    const body = document.getElementById("prag-body");
+    const gol = document.getElementById("prag-gol");
+
+    count.textContent = String(lista.length);
+    count.className = "ca-count-badge" + (s.critic_zero + s.sub_prag > 0 ? " alert" : "");
+
+    if (lista.length === 0) {
+      body.replaceChildren();
+      gol.hidden = false;
+      actualizeazaButoaneBulkPraguri();
+      return;
+    }
+
+    gol.hidden = true;
+
+    const randuri = lista.map((a) => {
+      const areModif = stare.modificariPraguri.has(a.id_articol);
+      const valCurenta = areModif ? stare.modificariPraguri.get(a.id_articol) : a.prag_minim;
+
+      const btnSalveazaRand = el("button", {
+        type: "button",
+        clasa: "ca-btn ca-btn-primar ca-btn-sm",
+        text: "Salvează",
+        disabled: !areModif,
+        onclick: () => salveazaListaPraguri([{ id_articol: a.id_articol, prag_minim: Number(inputPrag.value) }]),
+      });
+
+      const inputPrag = el("input", {
+        type: "number",
+        min: "0",
+        max: "1000000",
+        step: "1",
+        value: String(valCurenta),
+        clasa: "ca-prag-input" + (areModif ? " modificat" : ""),
+        "aria-label": `Prag minim pentru ${a.cod}`,
+      });
+
+      const tr = el(
+        "tr",
+        {
+          clasa:
+            (a.criticitate === "critic_zero" ? "ca-row-critic " : "") +
+            (areModif ? "ca-row-modificat" : ""),
+        },
+        el("td", {}, badgeCriticitate(a.criticitate)),
+        el(
+          "td",
+          {},
+          el("span", { clasa: "ca-cell-main", text: a.cod }),
+          el("span", { clasa: "ca-cell-sub", text: a.denumire })
+        ),
+        el(
+          "td",
+          {},
+          el("span", { clasa: "ca-cell-main", text: a.categorie }),
+          el("span", { clasa: "ca-cell-sub", text: a.producator })
+        ),
+        el("td", { text: a.amplasare }),
+        el(
+          "td",
+          { clasa: "ca-num" },
+          el("span", { clasa: "ca-cell-main", text: String(a.utilizabil) }),
+          a.neutilizabil > 0
+            ? el("span", { clasa: "ca-cell-sub", text: `+${a.neutilizabil} neutil.` })
+            : null
+        ),
+        el("td", { clasa: "ca-num" }, inputPrag),
+        el(
+          "td",
+          { clasa: "ca-num " + (a.deficit > 0 ? "ca-var-minus" : "") },
+          a.deficit > 0 ? `-${a.deficit}` : "0"
+        ),
+        el("td", { clasa: "ca-num", text: `${a.consum_30z} buc.` }),
+        el("td", {}, textEstimareEpuizare(a.zile_epuizare)),
+        el(
+          "td",
+          { clasa: "ca-num ca-cell-main" },
+          a.recomandat_comanda > 0 ? `${a.recomandat_comanda} buc.` : "—"
+        ),
+        el("td", {}, btnSalveazaRand)
+      );
+
+      inputPrag.addEventListener("input", () => {
+        const raw = inputPrag.value.trim();
+        const valid = /^\d+$/.test(raw) && Number(raw) >= 0 && Number(raw) <= 1000000;
+        const nou = valid ? Number(raw) : NaN;
+        const schimbat = valid && nou !== a.prag_minim;
+
+        if (schimbat) {
+          stare.modificariPraguri.set(a.id_articol, nou);
+        } else {
+          stare.modificariPraguri.delete(a.id_articol);
+        }
+
+        inputPrag.classList.toggle("modificat", schimbat);
+        tr.classList.toggle("ca-row-modificat", schimbat);
+        btnSalveazaRand.disabled = !schimbat;
+        actualizeazaButoaneBulkPraguri();
+      });
+
+      inputPrag.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !btnSalveazaRand.disabled) {
+          ev.preventDefault();
+          btnSalveazaRand.click();
+        }
+      });
+
+      return tr;
+    });
+
+    body.replaceChildren(...randuri);
+    actualizeazaButoaneBulkPraguri();
+  }
+
+  async function salveazaListaPraguri(lista) {
+    if (!lista || lista.length === 0) {
+      return;
+    }
+
+    pragEroare.hidden = true;
+    btnPragSalveazaTot.disabled = true;
+
+    try {
+      const raspuns = await cereJson(RUTE.praguriSalveaza, { praguri: lista });
+
+      lista.forEach((item) => stare.modificariPraguri.delete(item.id_articol));
+      arataToast(raspuns.mesaj || "Pragurile minime au fost salvate.");
+
+      // Reîmprospătăm Tab 3, Tab 1 și (dacă fusese încărcat) Tab 2
+      await incarcaPraguri();
+      incarcaTablou();
+      if (stare.inventarIncarcat) {
+        incarcaInventar(stare.inventarPagina);
+      }
+    } catch (err) {
+      pragEroare.textContent = err.message || "Pragurile minime nu au putut fi salvate.";
+      pragEroare.hidden = false;
+      arataToast(err.message || "Eroare la salvare.", true);
+      actualizeazaButoaneBulkPraguri();
+    }
+  }
+
+  btnPragSalveazaTot.addEventListener("click", () => {
+    const payload = Array.from(stare.modificariPraguri.entries()).map(([id_articol, prag_minim]) => ({
+      id_articol,
+      prag_minim,
+    }));
+    salveazaListaPraguri(payload);
+  });
+
+  btnPragAnuleaza.addEventListener("click", () => {
+    stare.modificariPraguri.clear();
+    if (stare.datePraguri) {
+      randeazaPraguri(stare.datePraguri);
+    }
+  });
+
+  pragDoarAlerte.addEventListener("change", () => incarcaPraguri());
+  pragSelCategorie.addEventListener("change", () => incarcaPraguri());
+
+  let timerCautarePrag = null;
+  pragCautare.addEventListener("input", () => {
+    clearTimeout(timerCautarePrag);
+    timerCautarePrag = setTimeout(() => incarcaPraguri(), 250);
+  });
+
+  document.getElementById("btn-prag-export").addEventListener("click", () => {
+    const params = new URLSearchParams();
+    if (pragSelCategorie.value !== "") {
+      params.set("categorie", pragSelCategorie.value);
+    }
+    if (pragCautare.value.trim() !== "") {
+      params.set("cautare", pragCautare.value.trim());
+    }
+    params.set("delimitator", ";");
+    window.location.href = `${RUTE.praguriExport}?${params.toString()}`;
+  });
+
+  // =========================================================================
+  // EVENIMENTE GLOBALE & POLLING
+  // =========================================================================
 
   document.querySelectorAll(".ca-seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -788,7 +1607,15 @@
     randeazaCoada();
   });
 
-  btnReincarca.addEventListener("click", () => incarcaTablou());
+  btnReincarca.addEventListener("click", () => {
+    if (stare.tabActiv === "inventar") {
+      incarcaInventar(stare.inventarPagina);
+    } else if (stare.tabActiv === "praguri") {
+      incarcaPraguri();
+    } else {
+      incarcaTablou();
+    }
+  });
 
   function configureazaPolling() {
     clearInterval(stare.timer);

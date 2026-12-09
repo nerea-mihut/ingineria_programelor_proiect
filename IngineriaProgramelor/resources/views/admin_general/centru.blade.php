@@ -7,13 +7,18 @@
     <title>Centru de Comandă &amp; Audit · M.E.S.H.</title>
 
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
-    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=1" />
+    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=2" />
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/admin_general.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/admin_general.js') }}?v=2" defer></script>
   </head>
 
   <body
     data-tablou-url="{{ route('centru-admin.tablou-date', [], false) }}"
+    data-inventar-url="{{ route('centru-admin.inventar-date', [], false) }}"
+    data-inventar-export-url="{{ route('centru-admin.inventar-export', [], false) }}"
+    data-praguri-url="{{ route('centru-admin.praguri-date', [], false) }}"
+    data-praguri-salveaza-url="{{ route('centru-admin.praguri-salveaza', [], false) }}"
+    data-praguri-export-url="{{ route('centru-admin.praguri-export', [], false) }}"
     data-harta-url="{{ route('harta', [], false) }}"
     data-login-url="{{ route('login', [], false) }}"
     data-deconectare-url="{{ route('deconectare', [], false) }}"
@@ -371,7 +376,7 @@
       </section>
 
       <!-- =================================================================
-           TAB 2: RAPOARTE AVANSATE DE INVENTAR (ETAPA 2)
+           TAB 2: RAPOARTE AVANSATE DE INVENTAR (C-32, C-11, C-09) — ETAPA 2
            ================================================================= -->
       <section
         class="ca-panel"
@@ -380,20 +385,369 @@
         aria-labelledby="tab-btn-inventar"
         hidden
       >
-        <div class="ca-card ca-placeholder">
-          <span class="ca-placeholder-badge">Etapa 2 · Urmează implementarea</span>
-          <h2>Rapoarte Avansate de Inventar (C-32 / RF-032) &amp; Stoc Neutilizabil (C-11)</h2>
-          <p>
-            Această secțiune va oferi filtrare server-side completă după perioadă, categorie, amplasare
-            (hală / rotomat / raft), stare stoc, tip mișcare și utilizator — atât pe stocul curent, cât și
-            pe mișcările de stoc, analiză de consum pe echipamente (C-09) și registrul dedicat pieselor
-            defecte / de verificat (C-11).
-          </p>
+        <div class="ca-eroare" id="inv-eroare" role="alert" hidden></div>
+
+        <!-- Filtre server-side (C-32) -->
+        <section class="ca-card" aria-labelledby="titlu-inv-filtre">
+          <div class="ca-card-head">
+            <div>
+              <h2 id="titlu-inv-filtre">Rapoarte avansate de inventar (C-32, C-11, C-09)</h2>
+              <p class="ca-card-note">
+                Filtrare server-side după perioadă, categorie, amplasare completă (hală / rotomat / raft),
+                stare stoc, tip mișcare, utilizator și prag minim. Exportul CSV respectă integral filtrele active.
+              </p>
+            </div>
+            <div class="ca-chip-group" id="inv-perioade-rapide" role="group" aria-label="Perioade rapide">
+              <button type="button" class="ca-filter-chip activ" data-zile="">Tot</button>
+              <button type="button" class="ca-filter-chip" data-zile="0">Azi</button>
+              <button type="button" class="ca-filter-chip" data-zile="6">7 zile</button>
+              <button type="button" class="ca-filter-chip" data-zile="29">30 zile</button>
+              <button type="button" class="ca-filter-chip" data-zile="89">90 zile</button>
+            </div>
+          </div>
+
+          <form class="ca-filter-grid" id="form-inv-filtre" autocomplete="off">
+            <label class="ca-field">
+              <span>De la</span>
+              <input type="date" name="de_la" class="ca-control" />
+            </label>
+            <label class="ca-field">
+              <span>Până la</span>
+              <input type="date" name="pana_la" class="ca-control" />
+            </label>
+            <label class="ca-field">
+              <span>Categorie</span>
+              <select name="categorie" id="inv-sel-categorie" class="ca-control">
+                <option value="">Toate categoriile</option>
+              </select>
+            </label>
+            <label class="ca-field">
+              <span>Hală</span>
+              <select name="hala" id="inv-sel-hala" class="ca-control">
+                <option value="">Toate halele</option>
+              </select>
+            </label>
+            <label class="ca-field">
+              <span>Rotomat</span>
+              <select name="rotomat" id="inv-sel-rotomat" class="ca-control">
+                <option value="">Toate rotomatele</option>
+              </select>
+            </label>
+            <label class="ca-field">
+              <span>Raft</span>
+              <select name="raft" id="inv-sel-raft" class="ca-control">
+                <option value="">Toate rafturile</option>
+              </select>
+            </label>
+            <label class="ca-field">
+              <span>Stare stoc</span>
+              <select name="stare" class="ca-control">
+                <option value="">Toate stările</option>
+                <option value="utilizabila">Utilizabilă</option>
+                <option value="defecta">Defectă</option>
+                <option value="de_verificat">De verificat</option>
+              </select>
+            </label>
+            <label class="ca-field">
+              <span>Tip mișcare</span>
+              <select name="tip" class="ca-control">
+                <option value="">Toate tipurile</option>
+                <option value="receptie">Recepție</option>
+                <option value="eliberare">Eliberare</option>
+                <option value="corectie">Corecție</option>
+                <option value="eliminare">Eliminare</option>
+                <option value="reintroducere">Reintroducere</option>
+              </select>
+            </label>
+            <label class="ca-field">
+              <span>Utilizator mișcare</span>
+              <select name="id_utilizator" id="inv-sel-utilizator" class="ca-control">
+                <option value="">Toți utilizatorii</option>
+              </select>
+            </label>
+            <label class="ca-field ca-field-wide">
+              <span>Căutare (cod, denumire, producător sau motiv)</span>
+              <input type="search" name="cautare" class="ca-control" placeholder="Ex: DEMO-SNZ, Senzor, livrare…" />
+            </label>
+
+            <div class="ca-filter-checks">
+              <label class="ca-toggle">
+                <input type="checkbox" name="sub_prag" value="1" />
+                <span>Doar sub prag minim</span>
+              </label>
+              <label class="ca-toggle">
+                <input type="checkbox" name="include_arhivate" value="1" />
+                <span>Include piese arhivate</span>
+              </label>
+            </div>
+
+            <div class="ca-filter-actions">
+              <button type="submit" class="ca-btn ca-btn-primar" id="btn-inv-aplica">Aplică filtre</button>
+              <button type="button" class="ca-btn" id="btn-inv-reset">Resetează</button>
+
+              <div class="ca-export-inline">
+                <select id="inv-export-sectiune" class="ca-control ca-control-sm" aria-label="Secțiune export CSV">
+                  <option value="complet">CSV complet (stoc + mișcări + C-11)</option>
+                  <option value="stoc">CSV doar stoc curent</option>
+                  <option value="miscari">CSV doar mișcări</option>
+                  <option value="neutilizabil">CSV doar neutilizabil (C-11)</option>
+                </select>
+                <select id="inv-export-sep" class="ca-control ca-control-sm" aria-label="Delimitator CSV">
+                  <option value=";">Delimitator ; (Excel RO)</option>
+                  <option value=",">Delimitator , (Standard)</option>
+                </select>
+                <button type="button" class="ca-btn ca-btn-harta" id="btn-inv-export">
+                  ⬇ Export CSV
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Sumar KPI Tab 2 -->
+        <div class="ca-kpi-grid ca-kpi-4">
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Articole în filtru</span>
+              <span class="ca-chip" id="inv-kpi-subprag-badge">—</span>
+            </div>
+            <div class="ca-kpi-valoare" id="inv-kpi-articole">—</div>
+            <p class="ca-kpi-sub" id="inv-kpi-articole-sub">—</p>
+          </article>
+
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Stoc total / utilizabil</span>
+              <span class="ca-chip ca-chip-verde" id="inv-kpi-util-badge">—</span>
+            </div>
+            <div class="ca-kpi-valoare" id="inv-kpi-total">—</div>
+            <p class="ca-kpi-sub" id="inv-kpi-total-sub">—</p>
+          </article>
+
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Stoc neutilizabil (C-11)</span>
+              <span class="ca-chip ca-chip-portocaliu" id="inv-kpi-neutil-badge">—</span>
+            </div>
+            <div class="ca-kpi-valoare" id="inv-kpi-neutil">—</div>
+            <p class="ca-kpi-sub" id="inv-kpi-neutil-sub">—</p>
+          </article>
+
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Mișcări filtrate</span>
+              <span class="ca-chip ca-chip-albastru" id="inv-kpi-consum-badge">—</span>
+            </div>
+            <div class="ca-kpi-valoare" id="inv-kpi-miscari">—</div>
+            <p class="ca-kpi-sub" id="inv-kpi-miscari-sub">—</p>
+          </article>
+        </div>
+
+        <!-- 3 Vederi agregate -->
+        <div class="ca-subtabs" role="tablist" aria-label="Vederi raport inventar">
+          <button type="button" class="ca-subtab activ" data-inv-view="stoc" aria-selected="true">
+            1. Stoc curent filtrat &amp; Categorii
+          </button>
+          <button type="button" class="ca-subtab" data-inv-view="miscari" aria-selected="false">
+            2. Mișcări de stoc filtrate
+          </button>
+          <button type="button" class="ca-subtab" data-inv-view="consum" aria-selected="false">
+            3. Consum pe echipamente (C-09) &amp; Stoc neutilizabil (C-11)
+          </button>
+        </div>
+
+        <!-- Vedere 2.1: Stoc curent filtrat + Categorii & Hale -->
+        <div class="ca-subpanel" id="inv-view-stoc">
+          <div class="ca-charts-grid">
+            <section class="ca-card">
+              <div class="ca-card-head">
+                <div>
+                  <h2>Distribuție stoc pe categorii (SVG)</h2>
+                  <p class="ca-card-note">Cantități utilizabile, defecte și de verificat agregate pe categorie.</p>
+                </div>
+              </div>
+              <div class="ca-legenda">
+                <span><i class="ca-sw ca-sw-verde"></i> Utilizabil</span>
+                <span><i class="ca-sw ca-sw-rosu"></i> Defect</span>
+                <span><i class="ca-sw ca-sw-galben"></i> De verificat</span>
+              </div>
+              <div class="ca-chart-box" id="chart-inv-categorii"></div>
+            </section>
+
+            <section class="ca-card">
+              <div class="ca-card-head">
+                <div>
+                  <h2>Agregare stoc pe hale</h2>
+                  <p class="ca-card-note">Total unități disponibile și blocate în fiecare hală.</p>
+                </div>
+              </div>
+              <div class="ca-table-wrap">
+                <table class="ca-table">
+                  <thead>
+                    <tr>
+                      <th>Hală</th>
+                      <th class="ca-num">Utilizabil</th>
+                      <th class="ca-num">Defect</th>
+                      <th class="ca-num">De verificat</th>
+                      <th class="ca-num">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inv-hale-body"></tbody>
+                </table>
+                <p class="ca-empty" id="inv-hale-gol" hidden>Nicio poziție de stoc pentru filtrele selectate.</p>
+              </div>
+            </section>
+          </div>
+
+          <section class="ca-card">
+            <div class="ca-card-head">
+              <div>
+                <h2>Stoc curent filtrat pe articole <span class="ca-count-badge" id="inv-stoc-count">0</span></h2>
+                <p class="ca-card-note">Include amplasarea (hală · rotomat/raft) și defalcarea exactă pe stări.</p>
+              </div>
+            </div>
+            <div class="ca-table-wrap">
+              <table class="ca-table">
+                <thead>
+                  <tr>
+                    <th>Cod</th>
+                    <th>Denumire &amp; Producător</th>
+                    <th>Categorie</th>
+                    <th>Amplasare</th>
+                    <th class="ca-num">Utilizabil</th>
+                    <th class="ca-num">Defect</th>
+                    <th class="ca-num">De verif.</th>
+                    <th class="ca-num">Total</th>
+                    <th class="ca-num">Prag</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-stoc-body"></tbody>
+              </table>
+              <p class="ca-empty" id="inv-stoc-gol" hidden>Niciun articol nu corespunde filtrelor alese.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Vedere 2.2: Mișcări de stoc filtrate -->
+        <div class="ca-subpanel" id="inv-view-miscari" hidden>
+          <section class="ca-card">
+            <div class="ca-card-head">
+              <div>
+                <h2>Mișcări de stoc filtrate <span class="ca-count-badge" id="inv-miscari-count">0</span></h2>
+                <p class="ca-card-note" id="inv-miscari-sumar">Toate operațiile imutabile din miscare_stoc conform filtrelor.</p>
+              </div>
+              <div class="ca-paginare">
+                <button type="button" class="ca-btn" id="inv-pag-prev">◀ Anterioara</button>
+                <span class="ca-pag-info" id="inv-pag-info">Pagina 1 / 1</span>
+                <button type="button" class="ca-btn" id="inv-pag-next">Următoarea ▶</button>
+              </div>
+            </div>
+            <div class="ca-table-wrap">
+              <table class="ca-table">
+                <thead>
+                  <tr>
+                    <th>Data și ora</th>
+                    <th>Tip</th>
+                    <th class="ca-num">Variație</th>
+                    <th>Articol</th>
+                    <th>Amplasare</th>
+                    <th>Stare</th>
+                    <th>Motiv</th>
+                    <th>Utilizator</th>
+                    <th>Intervenție / Echipament</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-miscari-body"></tbody>
+              </table>
+              <p class="ca-empty" id="inv-miscari-gol" hidden>Nicio mișcare de stoc pentru filtrele selectate.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Vedere 2.3: Consum pe echipamente (C-09) & Registru neutilizabil (C-11) -->
+        <div class="ca-subpanel" id="inv-view-consum" hidden>
+          <div class="ca-charts-grid">
+            <section class="ca-card">
+              <div class="ca-card-head">
+                <div>
+                  <h2>Consum piese pe echipamente (C-09)</h2>
+                  <p class="ca-card-note">Eliberările din perioada și filtrele selectate, grupate pe utilaj.</p>
+                </div>
+              </div>
+              <div class="ca-table-wrap">
+                <table class="ca-table">
+                  <thead>
+                    <tr>
+                      <th>Echipament / Hală</th>
+                      <th class="ca-num">Intervenții</th>
+                      <th class="ca-num">Eliberări</th>
+                      <th class="ca-num">Bucăți</th>
+                      <th>Piese principale</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inv-consum-eq-body"></tbody>
+                </table>
+                <p class="ca-empty" id="inv-consum-eq-gol" hidden>Nu există eliberări pentru intervenții în filtrul curent.</p>
+              </div>
+            </section>
+
+            <section class="ca-card">
+              <div class="ca-card-head">
+                <div>
+                  <h2>Top articole consumate</h2>
+                  <p class="ca-card-note">Piesele cu cel mai mare volum de eliberări pentru reparații.</p>
+                </div>
+              </div>
+              <div class="ca-table-wrap">
+                <table class="ca-table">
+                  <thead>
+                    <tr>
+                      <th>Articol</th>
+                      <th>Categorie</th>
+                      <th class="ca-num">Eliberări</th>
+                      <th class="ca-num">Bucăți</th>
+                      <th class="ca-num">Utilaje</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inv-consum-art-body"></tbody>
+                </table>
+                <p class="ca-empty" id="inv-consum-art-gol" hidden>Nu există consum înregistrat în filtrul curent.</p>
+              </div>
+            </section>
+          </div>
+
+          <section class="ca-card">
+            <div class="ca-card-head">
+              <div>
+                <h2>Registru dedicat stoc neutilizabil (C-11) <span class="ca-count-badge" id="inv-neutil-count">0</span></h2>
+                <p class="ca-card-note">
+                  Piese păstrate în evidență în stare „defectă” sau „de verificat”, excluse din cantitatea disponibilă pentru intervenții.
+                </p>
+              </div>
+            </div>
+            <div class="ca-table-wrap">
+              <table class="ca-table">
+                <thead>
+                  <tr>
+                    <th>Cod</th>
+                    <th>Denumire &amp; Producător</th>
+                    <th>Categorie</th>
+                    <th>Amplasare</th>
+                    <th>Stare</th>
+                    <th class="ca-num">Cantitate blocată</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-neutil-body"></tbody>
+              </table>
+              <p class="ca-empty" id="inv-neutil-gol" hidden>Nu există stoc neutilizabil (defect / de verificat) pentru filtrele alese.</p>
+            </div>
+          </section>
         </div>
       </section>
 
       <!-- =================================================================
-           TAB 3: ALERTE STOC & EDITOR PRAGURI MINIME (ETAPA 2)
+           TAB 3: ALERTE STOC & EDITOR PRAGURI MINIME (C-08) — ETAPA 2
            ================================================================= -->
       <section
         class="ca-panel"
@@ -402,15 +756,115 @@
         aria-labelledby="tab-btn-praguri"
         hidden
       >
-        <div class="ca-card ca-placeholder">
-          <span class="ca-placeholder-badge">Etapa 2 · Urmează implementarea</span>
-          <h2>Alerte de Stoc &amp; Editor Praguri Minime (C-08 / Use Case Administrator General)</h2>
-          <p>
-            Singura acțiune de scriere a modulului: clasificare automată a articolelor la stoc 0 sau sub pragul
-            minim, calcul deficit &amp; consum recent, editare rapidă/în masă a pragurilor minime
-            (<code>articol.prag_minim</code>) și export CSV pentru lista de reaprovizionare.
-          </p>
+        <div class="ca-eroare" id="prag-eroare" role="alert" hidden></div>
+
+        <!-- KPI Alerte C-08 -->
+        <div class="ca-kpi-grid ca-kpi-4">
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Stoc 0 (Critic)</span>
+              <span class="ca-chip ca-chip-rosu">Prioritate maximă</span>
+            </div>
+            <div class="ca-kpi-valoare" id="prag-kpi-zero">—</div>
+            <p class="ca-kpi-sub">Articole fără nicio bucată utilizabilă</p>
+          </article>
+
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Sub prag minim</span>
+              <span class="ca-chip ca-chip-portocaliu">Reaprovizionare</span>
+            </div>
+            <div class="ca-kpi-valoare" id="prag-kpi-sub">—</div>
+            <p class="ca-kpi-sub">Utilizabil strict mai mic decât pragul</p>
+          </article>
+
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">La prag minim</span>
+              <span class="ca-chip ca-chip-galben">Atenție</span>
+            </div>
+            <div class="ca-kpi-valoare" id="prag-kpi-la">—</div>
+            <p class="ca-kpi-sub">Utilizabil exact egal cu pragul configurat</p>
+          </article>
+
+          <article class="ca-kpi-card">
+            <div class="ca-kpi-head">
+              <span class="ca-kpi-label">Deficit total prag</span>
+              <span class="ca-chip ca-chip-albastru" id="prag-kpi-active-badge">—</span>
+            </div>
+            <div class="ca-kpi-valoare" id="prag-kpi-deficit">—</div>
+            <p class="ca-kpi-sub">Unități lipsă pentru atingerea pragurilor minime</p>
+          </article>
         </div>
+
+        <section class="ca-card" aria-labelledby="titlu-praguri">
+          <div class="ca-card-head">
+            <div>
+              <h2 id="titlu-praguri">
+                Alerte stoc &amp; Editor praguri minime (C-08)
+                <span class="ca-count-badge" id="prag-count">0</span>
+              </h2>
+              <p class="ca-card-note">
+                Use case dedicat Administratorului General: sortează articolele după criticitate (stoc 0 primul)
+                și permite ajustarea rapidă (individuală sau în masă) a câmpului <code>articol.prag_minim</code>.
+              </p>
+            </div>
+
+            <div class="ca-prag-actiuni">
+              <button type="button" class="ca-btn ca-btn-primar" id="btn-prag-salveaza-tot" disabled>
+                Salvează modificările (0)
+              </button>
+              <button type="button" class="ca-btn" id="btn-prag-anuleaza" disabled>
+                Anulează
+              </button>
+              <button type="button" class="ca-btn ca-btn-harta" id="btn-prag-export">
+                ⬇ Export CSV Listă reaprovizionare
+              </button>
+            </div>
+          </div>
+
+          <div class="ca-prag-toolbar">
+            <label class="ca-toggle">
+              <input type="checkbox" id="prag-doar-alerte" />
+              <span>Arată doar articolele în alertă (utilizabil ≤ prag)</span>
+            </label>
+
+            <select id="prag-sel-categorie" class="ca-control ca-control-sm" aria-label="Filtrează după categorie">
+              <option value="">Toate categoriile</option>
+            </select>
+
+            <input
+              type="search"
+              id="prag-cautare"
+              class="ca-input"
+              placeholder="Caută cod, denumire sau producător…"
+              autocomplete="off"
+              aria-label="Caută articole în editorul de praguri"
+            />
+          </div>
+
+          <div class="ca-table-wrap">
+            <table class="ca-table">
+              <thead>
+                <tr>
+                  <th>Criticitate</th>
+                  <th>Articol</th>
+                  <th>Categorie &amp; Producător</th>
+                  <th>Amplasare</th>
+                  <th class="ca-num">Utilizabil</th>
+                  <th class="ca-num">Prag minim (editabil)</th>
+                  <th class="ca-num">Deficit</th>
+                  <th class="ca-num">Consum 30z</th>
+                  <th>Estimare epuizare</th>
+                  <th class="ca-num">Recomandat</th>
+                  <th>Salvare</th>
+                </tr>
+              </thead>
+              <tbody id="prag-body"></tbody>
+            </table>
+            <p class="ca-empty" id="prag-gol" hidden>Niciun articol pentru filtrul selectat.</p>
+          </div>
+        </section>
       </section>
 
       <!-- =================================================================
@@ -480,6 +934,7 @@
       </section>
 
       <div class="ca-tooltip" id="ca-tooltip" hidden role="tooltip"></div>
+      <div class="ca-toast" id="ca-toast" role="status" aria-live="polite" hidden></div>
     </main>
   </body>
 </html>

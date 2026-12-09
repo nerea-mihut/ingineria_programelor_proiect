@@ -949,3 +949,246 @@ input:focus-visible {
     min-width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   Etapa 2 — Filtre server-side (Tab 2), Sub-taburi, Editor Praguri (Tab 3)
+   ========================================================================== */
+
+.ca-kpi-4 {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.ca-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.ca-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ca-field-wide {
+  grid-column: span 2;
+}
+
+.ca-field > span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.ca-control {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--input);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.ca-control:focus {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+  border-color: var(--orange);
+}
+
+.ca-control-sm {
+  width: auto;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+
+.ca-filter-checks {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.ca-filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.ca-export-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* Sub-taburi Tab 2 */
+.ca-subtabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ca-subtab {
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.ca-subtab:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.ca-subtab.activ {
+  border-color: var(--orange);
+  background: #ff951f1e;
+  color: var(--orange);
+}
+
+.ca-subpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Coloane numerice & variații */
+.ca-table th.ca-num,
+.ca-table td.ca-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ca-var-plus {
+  color: #86efac;
+  font-weight: 700;
+}
+
+.ca-var-minus {
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+/* Paginare */
+.ca-paginare {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ca-pag-info {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Tab 3: Editor praguri minime (C-08) */
+.ca-prag-actiuni {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ca-prag-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ca-prag-input {
+  width: 92px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--input);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-prag-input:focus {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+  border-color: var(--orange);
+}
+
+.ca-prag-input.modificat {
+  border-color: var(--orange);
+  background: #ff951f22;
+  color: #fff;
+}
+
+.ca-table tbody tr.ca-row-modificat {
+  background: #ff951f10;
+}
+
+.ca-btn-sm {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* Toast notificări */
+.ca-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 150;
+  max-width: 420px;
+  padding: 12px 16px;
+  border: 1px solid #22c55e88;
+  border-radius: 12px;
+  background: #141a16f5;
+  color: #dcfce7;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 16px 36px #0009;
+}
+
+.ca-toast.eroare {
+  border-color: #ef444488;
+  background: #1f1416f5;
+  color: #fecaca;
+}
+
+@media (max-width: 720px) {
+  .ca-field-wide {
+    grid-column: span 1;
+  }
+
+  .ca-export-inline {
+    margin-left: 0;
+    width: 100%;
+  }
+}
