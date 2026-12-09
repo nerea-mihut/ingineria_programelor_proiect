@@ -12,10 +12,12 @@ use Throwable;
 
 // CONTROLLER: modulul "Echipamente" al administratorului de mentenanta.
 // Arata TOATE echipamentele, cu culoarea starii lor. De aici administratorul:
-//  - vede sesizarile deschise si poate prelua o sesizare (preluarea/pauza se fac prin SesizariController);
+//  - vede sesizarile deschise si poate prelua o sesizare (preluarea/pauza/reparatul se fac prin SesizariController);
 //  - schimba mecanicul responsabil de o interventie (predare);
 //  - seteaza prioritatea si daca echipamentul este activ;
 //  - deschide istoricul echipamentului.
+// Stadiul "repaus" = interventie finalizata, dar operatorul nu a confirmat inca reluarea activitatii
+// (sesizare.reluata_la este NULL; o confirma pagina "Reluarea activitatii" a operatorului).
 class EchipamenteController extends Controller
 {
     public function afiseaza(Request $request): View
@@ -57,6 +59,29 @@ class EchipamenteController extends Controller
                 ORDER BY s.raportata_la ASC, s.id_sesizare ASC
             ");
 
+            // Reparate, dar neconfirmate de operator = "in repaus".
+            $reparate = DB::select("
+                SELECT s.id_sesizare, s.id_echipament, i.finalizata_la
+                FROM sesizare s
+                JOIN interventie i ON i.id_sesizare = s.id_sesizare AND i.stare = 'finalizata'
+                WHERE s.reluata_la IS NULL
+                ORDER BY i.finalizata_la DESC, s.id_sesizare DESC
+            ");
+
+            $repausPeEchipament = [];
+
+            foreach ($reparate as $r) {
+                $idE = (int) $r->id_echipament;
+
+                // Pastram cea mai recenta reparatie neconfirmata.
+                if (! isset($repausPeEchipament[$idE])) {
+                    $repausPeEchipament[$idE] = [
+                        'id_sesizare' => (int) $r->id_sesizare,
+                        'reparata_la' => $r->finalizata_la,
+                    ];
+                }
+            }
+
             $dupaEchipament = [];
 
             foreach ($deschise as $r) {
@@ -81,12 +106,18 @@ class EchipamenteController extends Controller
 
             foreach ($echipamente as $e) {
                 $sesizari = $dupaEchipament[(int) $e->id_echipament] ?? [];
+                $repaus = $repausPeEchipament[(int) $e->id_echipament] ?? null;
                 $stadiu = 'functioneaza';
 
                 foreach ($sesizari as $s) {
                     if ($stadiu === 'functioneaza' || $rang[$s['stadiu']] < $rang[$stadiu]) {
                         $stadiu = $s['stadiu'];
                     }
+                }
+
+                // Sesizarile deschise au prioritate; "repaus" apare doar daca nu mai e nimic deschis.
+                if ($stadiu === 'functioneaza' && $repaus !== null) {
+                    $stadiu = 'repaus';
                 }
 
                 $activ = (int) $e->scos_din_functiune === 0;
@@ -99,6 +130,7 @@ class EchipamenteController extends Controller
                     'prioritate' => (int) $e->prioritate,
                     'activ' => $activ,
                     'stadiu' => $activ ? $stadiu : 'inactiv',
+                    'repaus' => $repaus,
                     'sesizari' => $sesizari,
                 ];
             }

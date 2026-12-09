@@ -6,9 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Echipamente · M.E.S.H.</title>
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/echipamente.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/echipamente.css') }}?v=8">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <script src="{{ asset('js/echipamente.js') }}?v=5" defer></script>
+    <script src="{{ asset('js/echipamente.js') }}?v=8" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
 <body
@@ -40,7 +40,7 @@
         <section class="titlu-pagina">
             <div>
                 <h1>Echipamente</h1>
-                <p>Toate echipamentele, cu culoarea stării lor (verde = funcționează, roșu = nepreluat, galben = în lucru, albastru = în așteptare, gri = inactiv). Apasă pe un echipament pentru detalii, preluare, marcare ca reparat cu piesele folosite, schimbarea responsabilului și modificare.</p>
+                <p>Toate echipamentele, cu culoarea stării lor. Filtrele de sus arată aceleași culori. Apasă pe un echipament pentru detalii, preluare, marcare ca reparat cu piesele folosite, schimbarea responsabilului și modificare.</p>
             </div>
             <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
                 <a class="btn btn-secundar" href="{{ route('istoric-echipamente') }}">Istoric echipamente</a>

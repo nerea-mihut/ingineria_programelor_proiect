@@ -14,13 +14,14 @@ class HartaController extends Controller
         return view('harta.harta');
     }
 
-    // Starea fiecarui utilaj, pentru actualizarea automata a hartii.
-    //   rosu         = oprire neinchisa, comanda in executie inainte de oprire,
-    //                  necesita reparatie si nicio interventie preluata
-    //   portocaliu   = sesizare raportata de operator, inca nepreluata (fara conditiile pentru rosu)
-    //   galben       = interventie in lucru sau in asteptare
-    //   verde        = in rest
-    //   in_asteptare = exista o interventie in asteptare (triunghi de avertizare)
+    // Starea fiecarui utilaj, pentru actualizarea automata a hartii (in ordinea prioritatii):
+    //   rosu       = oprire neinchisa, comanda in executie inainte de oprire,
+    //                necesita reparatie si nicio interventie preluata
+    //   portocaliu = sesizare raportata de operator, inca nepreluata (fara conditiile pentru rosu)
+    //   galben     = interventie in lucru
+    //   mov        = interventie in asteptare (de exemplu, lipseste o piesa)
+    //   albastru   = reparat (interventie finalizata), dar operatorul nu a confirmat reluarea activitatii
+    //   verde      = in rest
     // Echipamentele inactive (scoase din functiune) nu sunt trimise: harta le arata ca "necunoscut".
     public function date(): JsonResponse
     {
@@ -50,17 +51,25 @@ class HartaController extends Controller
                         FROM sesizare s
                         JOIN interventie i ON i.id_sesizare = s.id_sesizare
                         WHERE s.id_echipament = e.id_echipament
-                          AND i.stare IN ('in_lucru', 'in_asteptare')
+                          AND i.stare = 'in_lucru'
                     ) THEN 'galben'
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM sesizare s
+                        JOIN interventie i ON i.id_sesizare = s.id_sesizare
+                        WHERE s.id_echipament = e.id_echipament
+                          AND i.stare = 'in_asteptare'
+                    ) THEN 'mov'
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM sesizare s
+                        JOIN interventie i ON i.id_sesizare = s.id_sesizare
+                        WHERE s.id_echipament = e.id_echipament
+                          AND i.stare = 'finalizata'
+                          AND s.reluata_la IS NULL
+                    ) THEN 'albastru'
                     ELSE 'verde'
-                END AS stare,
-                EXISTS (
-                    SELECT 1
-                    FROM sesizare s
-                    JOIN interventie i ON i.id_sesizare = s.id_sesizare
-                    WHERE s.id_echipament = e.id_echipament
-                      AND i.stare = 'in_asteptare'
-                ) AS in_asteptare
+                END AS stare
             FROM echipament e
             WHERE e.cod IS NOT NULL
               AND e.scos_din_functiune = 0
@@ -70,7 +79,6 @@ class HartaController extends Controller
         $utilaje = array_map(fn ($rand) => [
             'cod' => $rand->cod,
             'stare' => $rand->stare,
-            'in_asteptare' => (bool) $rand->in_asteptare,
         ], $randuri);
 
         return response()

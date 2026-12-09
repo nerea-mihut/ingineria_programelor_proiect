@@ -18,32 +18,56 @@ const STADII = {
     nepreluata: { eticheta: "Nepreluată", rang: 0 },
     in_lucru: { eticheta: "În lucru", rang: 1 },
     in_asteptare: { eticheta: "În așteptare", rang: 2 },
-    functioneaza: { eticheta: "Funcționează", rang: 3 },
-    inactiv: { eticheta: "Inactiv", rang: 4 },
+    repaus: { eticheta: "În repaus", rang: 3 },
+    functioneaza: { eticheta: "Funcționează", rang: 4 },
+    inactiv: { eticheta: "Inactiv", rang: 5 },
 };
 
 const PRIORITATI = { 1: "1 · Ridicată", 2: "2 · Medie", 3: "3 · Scăzută" };
 
+// "punct" = culoarea afisata in bara de sus (aceeasi cu a patratelor).
 const FILTRE = [
-    { id: "toate", eticheta: "Toate", potrivit: () => true },
+    { id: "toate", eticheta: "Toate", punct: null, potrivit: () => true },
     {
         id: "defecte",
         eticheta: "Cu defecțiuni",
+        punct: null,
         potrivit: (e) => STADII[e.stadiu].rang <= 2,
     },
     {
         id: "nepreluata",
         eticheta: "Nepreluate",
+        punct: "nepreluata",
         potrivit: (e) => e.stadiu === "nepreluata",
+    },
+    {
+        id: "in_lucru",
+        eticheta: "În lucru",
+        punct: "in_lucru",
+        potrivit: (e) => e.stadiu === "in_lucru",
+    },
+    {
+        id: "in_asteptare",
+        eticheta: "În așteptare",
+        punct: "in_asteptare",
+        potrivit: (e) => e.stadiu === "in_asteptare",
+    },
+    {
+        id: "repaus",
+        eticheta: "În repaus",
+        punct: "repaus",
+        potrivit: (e) => e.stadiu === "repaus",
     },
     {
         id: "functioneaza",
         eticheta: "Funcționează",
+        punct: "functioneaza",
         potrivit: (e) => e.stadiu === "functioneaza",
     },
     {
         id: "inactiv",
         eticheta: "Inactive",
+        punct: "inactiv",
         potrivit: (e) => e.stadiu === "inactiv",
     },
 ];
@@ -234,19 +258,22 @@ function deseneaza() {
 
     zonaFiltre.replaceChildren(
         ...FILTRE.map((f) =>
-            el("button", {
-                type: "button",
-                clasa: "chip" + (f.id === stare.filtru ? " activ" : ""),
-                text:
-                    f.eticheta +
+            el(
+                "button",
+                {
+                    type: "button",
+                    clasa: "chip" + (f.id === stare.filtru ? " activ" : ""),
+                    onclick: () => {
+                        stare.filtru = f.id;
+                        deseneaza();
+                    },
+                },
+                f.punct ? el("span", { clasa: "punct p-" + f.punct }) : null,
+                f.eticheta +
                     " (" +
                     stare.echipamente.filter(f.potrivit).length +
                     ")",
-                onclick: () => {
-                    stare.filtru = f.id;
-                    deseneaza();
-                },
-            }),
+            ),
         ),
     );
 
@@ -671,10 +698,26 @@ function continutFereastra(e) {
         );
     }
 
-    if (e.sesizari.length === 0) {
+    if (e.stadiu === "repaus" && e.repaus) {
         continut.push(
-            el("p", { clasa: "ok-text", text: "Nicio sesizare deschisă." }),
+            el("p", {
+                clasa: "info-text",
+                text:
+                    "Reparat la " +
+                    dataScurta(e.repaus.reparata_la) +
+                    " (sesizarea #" +
+                    e.repaus.id_sesizare +
+                    "). Așteaptă confirmarea operatorului că producția a fost reluată.",
+            }),
         );
+    }
+
+    if (e.sesizari.length === 0) {
+        if (e.stadiu !== "repaus") {
+            continut.push(
+                el("p", { clasa: "ok-text", text: "Nicio sesizare deschisă." }),
+            );
+        }
     } else {
         e.sesizari.forEach((s) => continut.push(cardSesizare(s)));
     }
