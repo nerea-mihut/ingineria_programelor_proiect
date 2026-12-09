@@ -1,0 +1,449 @@
+/* Status echipamente (mecanic: matrice, administrator: tabel) */
+.pagina-sesizari .actualizare {
+    align-self: flex-end;
+    font-size: 0.85rem;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.filtre-stadiu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+.filtre-stadiu .chip {
+    min-height: 38px;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+}
+.filtre-stadiu .chip:hover {
+    border-color: #ff951f;
+}
+.filtre-stadiu .chip.activ {
+    background: #ff951f;
+    border-color: #ff951f;
+    color: #17110a;
+}
+
+.msg {
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+.msg[hidden] {
+    display: none;
+}
+.msg.ok {
+    background: rgba(46, 125, 50, 0.18);
+    border: 1px solid #2e7d32;
+}
+.msg.eroare {
+    background: rgba(198, 40, 40, 0.18);
+    border: 1px solid #c62828;
+}
+
+/* ===== Administrator: tabel ===== */
+.tabel-sesizari td {
+    vertical-align: top;
+}
+.tabel-sesizari .problema {
+    min-width: 220px;
+    max-width: 360px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.tabel-sesizari .mic {
+    font-size: 0.8rem;
+    opacity: 0.75;
+}
+.tabel-sesizari .mic.ok {
+    color: #6fdc8c;
+    opacity: 1;
+}
+.tabel-sesizari .mic.avertizare {
+    color: #ff9b9b;
+    opacity: 1;
+    font-weight: 600;
+}
+.tabel-sesizari td.actiuni,
+.tabel-sesizari th.actiuni {
+    text-align: right;
+    white-space: nowrap;
+}
+.tabel-sesizari td .btn {
+    min-height: 40px;
+    padding: 0 18px;
+    font-weight: 700;
+}
+
+.tabel-sesizari tr.stadiu-nepreluata td:first-child {
+    box-shadow: inset 4px 0 0 #e53935;
+}
+.tabel-sesizari tr.stadiu-in_lucru td:first-child {
+    box-shadow: inset 4px 0 0 #fbc02d;
+}
+.tabel-sesizari tr.stadiu-in_asteptare td:first-child {
+    box-shadow: inset 4px 0 0 #42a5f5;
+}
+.tabel-sesizari tr.stadiu-functioneaza td:first-child {
+    box-shadow: inset 4px 0 0 #43a047;
+}
+
+.stadiu,
+.prio {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.stadiu.rosu {
+    background: #c62828;
+    color: #fff;
+}
+.stadiu.galben {
+    background: #f9a825;
+    color: #1b1400;
+}
+.stadiu.albastru {
+    background: #1e88e5;
+    color: #fff;
+}
+.stadiu.verde {
+    background: #2e7d32;
+    color: #fff;
+}
+.prio {
+    border: 1px solid rgba(128, 128, 128, 0.5);
+}
+.prio-1 {
+    border-color: #e53935;
+    color: #ff9b9b;
+}
+.prio-2 {
+    border-color: #fbc02d;
+    color: #ffe082;
+}
+.prio-3 {
+    border-color: #78909c;
+    color: #b0bec5;
+}
+
+@media (max-width: 860px) {
+    .tabel-sesizari,
+    .tabel-sesizari tbody,
+    .tabel-sesizari tr,
+    .tabel-sesizari td {
+        display: block;
+        width: 100%;
+    }
+    .tabel-sesizari thead {
+        display: none;
+    }
+    .tabel-sesizari tr {
+        padding: 10px 12px;
+        border-bottom: 3px solid rgba(0, 0, 0, 0.4);
+    }
+    .tabel-sesizari td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        border: 0;
+        text-align: right;
+        box-shadow: none !important;
+    }
+    .tabel-sesizari td::before {
+        content: attr(data-label);
+        opacity: 0.65;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: left;
+        flex: 0 0 auto;
+    }
+    .tabel-sesizari td.problema {
+        max-width: none;
+    }
+}
+
+/* ===== Mecanic: matrice de patrate, 3 pe rand ===== */
+.matrice {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 760px;
+    margin: 0 auto 24px;
+}
+
+.patrat {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    border: 3px solid transparent;
+    border-radius: 16px;
+    color: #fff;
+    transition:
+        transform 0.12s ease,
+        background-color 0.4s ease,
+        box-shadow 0.12s ease;
+}
+.patrat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.patrat:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.patrat-cod {
+    font-size: clamp(1rem, 3.2vw, 1.6rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.patrat-hala {
+    font-size: 0.78rem;
+    opacity: 0.85;
+}
+.patrat-stadiu {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.28);
+}
+.patrat-prio {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+}
+
+.patrat.stadiu-functioneaza {
+    background: #2e7d32;
+}
+.patrat.stadiu-nepreluata {
+    background: #c62828;
+    animation: puls 1.8s ease-in-out infinite;
+}
+.patrat.stadiu-in_lucru {
+    background: #f9a825;
+    color: #1b1400;
+}
+.patrat.stadiu-in_asteptare {
+    background: #1e88e5;
+}
+.patrat.al-meu {
+    border-color: #ff951f;
+}
+
+@keyframes puls {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.55);
+    }
+    50% {
+        box-shadow: 0 0 0 10px rgba(229, 57, 53, 0);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .patrat.stadiu-nepreluata {
+        animation: none;
+    }
+}
+
+/* ===== Fereastra mare cu detalii ===== */
+#dlg-sesizare.dlg-mare {
+    width: min(820px, 94vw);
+    max-width: none;
+    max-height: 92vh;
+    padding: 0;
+    overflow: auto;
+}
+.dlg-interior {
+    padding: 30px 36px 28px;
+    display: grid;
+    gap: 18px;
+}
+#dlg-sesizare .dialog-cap {
+    margin: 0;
+}
+#dlg-sesizare .dialog-cap h2 {
+    font-size: 1.6rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+#dlg-sesizare .dialog-subsol {
+    margin: 0;
+    padding-top: 8px;
+}
+
+.detalii-sesizare {
+    display: grid;
+    gap: 14px;
+}
+.rand-detaliu {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+    font-size: 1.05rem;
+}
+.rand-detaliu span {
+    opacity: 0.7;
+    flex: 0 0 auto;
+}
+.rand-detaliu strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+}
+.ok-text {
+    color: #6fdc8c;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin: 6px 0 0;
+}
+
+.card-sesizare {
+    display: grid;
+    gap: 4px;
+    padding: 20px 24px;
+    margin-top: 6px;
+    border-radius: 14px;
+    background: rgba(128, 128, 128, 0.1);
+    border-left: 6px solid #757575;
+}
+.card-sesizare h3 {
+    margin: 0 0 6px;
+    font-size: 1.15rem;
+}
+.card-sesizare .rand-detaliu:last-of-type {
+    border-bottom: 0;
+}
+.card-sesizare.stadiu-nepreluata {
+    border-left-color: #e53935;
+}
+.card-sesizare.stadiu-in_lucru {
+    border-left-color: #fbc02d;
+}
+.card-sesizare.stadiu-in_asteptare {
+    border-left-color: #42a5f5;
+}
+
+.actiuni-card {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+}
+.camp-motiv {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+.camp-motiv span {
+    opacity: 0.8;
+    font-size: 0.95rem;
+}
+.camp-motiv input {
+    min-height: 48px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 1rem;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 10px;
+}
+.camp-motiv input:focus {
+    outline: 2px solid #ff951f;
+    border-color: #ff951f;
+}
+
+.btn-mare {
+    min-height: 52px;
+    padding: 0 26px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border-radius: 12px;
+}
+.btn-asteptare {
+    background: #1e88e5;
+    border: 1px solid #1e88e5;
+    color: #fff;
+    cursor: pointer;
+}
+.btn-asteptare:hover {
+    background: #1976d2;
+}
+
+/* ===== Marcare reparat ===== */
+.bloc-reparat {
+    display: grid;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed rgba(128, 128, 128, 0.4);
+}
+.bloc-reparat textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 1rem;
+    color: inherit;
+    resize: vertical;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 10px;
+}
+.bloc-reparat textarea:focus {
+    outline: 2px solid #43a047;
+    border-color: #43a047;
+}
+.btn-reparat {
+    background: #2e7d32;
+    border: 1px solid #2e7d32;
+    color: #fff;
+    cursor: pointer;
+}
+.btn-reparat:hover {
+    background: #388e3c;
+}
+
+@media (max-width: 640px) {
+    .dlg-interior {
+        padding: 22px 18px;
+    }
+    .rand-detaliu {
+        flex-direction: column;
+        gap: 2px;
+    }
+    .rand-detaliu strong {
+        text-align: left;
+    }
+}
