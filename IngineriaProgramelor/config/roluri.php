@@ -112,16 +112,14 @@ return [
         ],
 
 
-        // Administratorul general are acces la toate modulele.
+        // Administratorul general: cele 4 module administrative și de supraveghere.
         'administrator_general' => [
             'eticheta' => 'Administrator general',
             'departamente' => [],
             'pagina_start' => 'panou',
             'module' => array_merge(
                 $moduleAdministratorGeneral,
-                $moduleAdministratorMentenanta,
-                $moduleMecanicPentruGeneral,
-                $moduleOperator
+                $moduleAdministratorMentenanta
             ),
         ],
 

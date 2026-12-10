@@ -82,7 +82,7 @@ class RapoarteInventarController extends Controller
         );
 
         return $this->csvService->descarca($numeFisier, function ($flux, string $sep) use ($date, $sectiune, $generatDe, $rezumatFiltre) {
-            fputcsv($flux, $this->csvService->sanitizeazaRand(['Raport avansat inventar M.E.S.H. (C-32 / C-11)']), $sep);
+            fputcsv($flux, $this->csvService->sanitizeazaRand(['Raport avansat inventar M.E.S.H.']), $sep);
             fputcsv($flux, $this->csvService->sanitizeazaRand(['Generat la', now()->format('Y-m-d H:i:s')]), $sep);
             fputcsv($flux, $this->csvService->sanitizeazaRand(['Generat de', $generatDe]), $sep);
             fputcsv($flux, $this->csvService->sanitizeazaRand(['Filtre active', $rezumatFiltre]), $sep);
@@ -151,7 +151,7 @@ class RapoarteInventarController extends Controller
             }
 
             if ($sectiune === 'complet' || $sectiune === 'neutilizabil') {
-                fputcsv($flux, ['REGISTRU STOC NEUTILIZABIL (C-11: DEFECTE / DE VERIFICAT)'], $sep);
+                fputcsv($flux, ['REGISTRU STOC NEUTILIZABIL (DEFECTE / DE VERIFICAT)'], $sep);
                 fputcsv($flux, [
                     'Cod articol', 'Denumire', 'Producător', 'Categorie',
                     'Hală', 'Rotomat', 'Raft', 'Stare', 'Cantitate',
@@ -258,7 +258,7 @@ class RapoarteInventarController extends Controller
         );
 
         $generatDe = (string) ($request->user()->date()['nume'] ?? 'Administrator general');
-        $numeFisier = 'lista_reaprovizionare_C08_' . now()->format('Y-m-d_Hi') . '.csv';
+        $numeFisier = 'lista_reaprovizionare_' . now()->format('Y-m-d_Hi') . '.csv';
 
         $eticheteCriticitate = [
             'critic_zero' => 'CRITIC (stoc 0)',
@@ -268,7 +268,7 @@ class RapoarteInventarController extends Controller
         ];
 
         return $this->csvService->descarca($numeFisier, function ($flux, string $sep) use ($date, $generatDe, $eticheteCriticitate) {
-            fputcsv($flux, $this->csvService->sanitizeazaRand(['Listă reaprovizionare M.E.S.H. (C-08 · Alerte prag minim)']), $sep);
+            fputcsv($flux, $this->csvService->sanitizeazaRand(['Listă reaprovizionare M.E.S.H. · Alerte prag minim']), $sep);
             fputcsv($flux, $this->csvService->sanitizeazaRand(['Generat la', now()->format('Y-m-d H:i:s')]), $sep);
             fputcsv($flux, $this->csvService->sanitizeazaRand(['Generat de', $generatDe]), $sep);
             fputcsv($flux, $this->csvService->sanitizeazaRand(['Total articole în alertă', count($date['articole'])]), $sep);

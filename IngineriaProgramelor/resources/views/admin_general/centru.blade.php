@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
     <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=4" />
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/admin_general.js') }}?v=4" defer></script>
+    <script src="{{ asset('js/admin_general.js') }}?v=5" defer></script>
   </head>
 
   <body
@@ -67,7 +67,7 @@
     <main class="ca-continut">
       <section class="ca-hero">
         <div>
-          <span class="ca-eyebrow">Modul dedicat · Administrator General (C-01, C-02, C-08, C-24, C-26, C-27, C-32)</span>
+          <span class="ca-eyebrow">Modul dedicat · Administrator General</span>
           <h1>Centru de Comandă, Raportare &amp; Audit</h1>
           <p class="ca-subtitle">
             Supraveghere operațională cross-departament, rapoarte filtrate de inventar, praguri minime,
@@ -114,7 +114,6 @@
           aria-controls="panel-inventar"
         >
           <span>2. Rapoarte Inventar</span>
-          <span class="ca-tab-tag">C-32</span>
         </button>
 
         <button
@@ -127,7 +126,6 @@
           aria-controls="panel-praguri"
         >
           <span>3. Alerte &amp; Praguri</span>
-          <span class="ca-tab-tag">C-08</span>
         </button>
 
         <button
@@ -140,7 +138,6 @@
           aria-controls="panel-mentenanta"
         >
           <span>4. Mentenanță &amp; Downtime</span>
-          <span class="ca-tab-tag">C-24/27</span>
         </button>
 
         <button
@@ -153,7 +150,6 @@
           aria-controls="panel-audit"
         >
           <span>5. Audit &amp; Securitate</span>
-          <span class="ca-tab-tag">RNF</span>
         </button>
 
         <button
@@ -205,7 +201,7 @@
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Alerte stoc (C-08)</span>
+              <span class="ca-kpi-label">Alerte stoc</span>
               <span class="ca-chip" id="kpi-stoc-badge">—</span>
             </div>
             <div class="ca-kpi-valoare" id="kpi-stoc-val">—</div>
@@ -247,11 +243,11 @@
           <div class="ca-card-head">
             <div>
               <h2 id="titlu-c27">
-                Verificare C-27 · Reparații finalizate fără reluare producție
+                Reparații finalizate fără reluare producție
                 <span class="ca-count-badge" id="c27-count">0</span>
               </h2>
               <p class="ca-card-note">
-                Conform RF-027, finalizarea intervenției de mentenanță nu marchează automat reluarea producției.
+                Finalizarea intervenției de mentenanță nu marchează automat reluarea producției.
                 Aici apar utilajele reparate care încă așteaptă confirmarea reluării de către operator.
               </p>
             </div>
@@ -287,7 +283,7 @@
             <div class="ca-card-head">
               <div>
                 <h2 id="titlu-grafic-hale">Distribuția stării utilajelor pe hale</h2>
-                <p class="ca-card-note">Situația curentă pe fiecare hală (RF-016, RF-017) · grafic SVG local.</p>
+                <p class="ca-card-note">Situația curentă pe fiecare hală · grafic SVG local.</p>
               </div>
               <a class="ca-link-mic" href="{{ route('harta') }}" target="_blank" rel="noopener">
                 Deschide harta →
@@ -336,7 +332,7 @@
                 <span class="ca-count-badge" id="coada-count">0</span>
               </h2>
               <p class="ca-card-note">
-                Ordonată conform RF-019: sesizările de prioritate 1 apar primele, strict de la cea mai veche la cea mai nouă.
+                Sesizările de prioritate 1 apar primele, strict de la cea mai veche la cea mai nouă.
               </p>
             </div>
             <div class="ca-coada-filtre">
@@ -398,7 +394,7 @@
         <section class="ca-card" aria-labelledby="titlu-inv-filtre">
           <div class="ca-card-head">
             <div>
-              <h2 id="titlu-inv-filtre">Rapoarte avansate de inventar (C-32, C-11, C-09)</h2>
+              <h2 id="titlu-inv-filtre">Rapoarte avansate de inventar</h2>
               <p class="ca-card-note">
                 Filtrare server-side după perioadă, categorie, amplasare completă (hală / rotomat / raft),
                 stare stoc, tip mișcare, utilizator și prag minim. Exportul CSV respectă integral filtrele active.
@@ -494,10 +490,10 @@
 
               <div class="ca-export-inline">
                 <select id="inv-export-sectiune" class="ca-control ca-control-sm" aria-label="Secțiune export CSV">
-                  <option value="complet">CSV complet (stoc + mișcări + C-11)</option>
+                  <option value="complet">CSV complet (stoc + mișcări + neutilizabil)</option>
                   <option value="stoc">CSV doar stoc curent</option>
                   <option value="miscari">CSV doar mișcări</option>
-                  <option value="neutilizabil">CSV doar neutilizabil (C-11)</option>
+                  <option value="neutilizabil">CSV doar stoc neutilizabil</option>
                 </select>
                 <select id="inv-export-sep" class="ca-control ca-control-sm" aria-label="Delimitator CSV">
                   <option value=";">Delimitator ; (Excel RO)</option>
@@ -533,7 +529,7 @@
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Stoc neutilizabil (C-11)</span>
+              <span class="ca-kpi-label">Stoc neutilizabil</span>
               <span class="ca-chip ca-chip-portocaliu" id="inv-kpi-neutil-badge">—</span>
             </div>
             <div class="ca-kpi-valoare" id="inv-kpi-neutil">—</div>
@@ -559,7 +555,7 @@
             2. Mișcări de stoc filtrate
           </button>
           <button type="button" class="ca-subtab" data-inv-view="consum" aria-selected="false">
-            3. Consum pe echipamente (C-09) &amp; Stoc neutilizabil (C-11)
+            3. Consum pe echipamente &amp; Stoc neutilizabil
           </button>
         </div>
 
@@ -678,7 +674,7 @@
             <section class="ca-card">
               <div class="ca-card-head">
                 <div>
-                  <h2>Consum piese pe echipamente (C-09)</h2>
+                  <h2>Consum piese pe echipamente</h2>
                   <p class="ca-card-note">Eliberările din perioada și filtrele selectate, grupate pe utilaj.</p>
                 </div>
               </div>
@@ -727,7 +723,7 @@
           <section class="ca-card">
             <div class="ca-card-head">
               <div>
-                <h2>Registru dedicat stoc neutilizabil (C-11) <span class="ca-count-badge" id="inv-neutil-count">0</span></h2>
+                <h2>Registru dedicat stoc neutilizabil <span class="ca-count-badge" id="inv-neutil-count">0</span></h2>
                 <p class="ca-card-note">
                   Piese păstrate în evidență în stare „defectă” sau „de verificat”, excluse din cantitatea disponibilă pentru intervenții.
                 </p>
@@ -808,7 +804,7 @@
           <div class="ca-card-head">
             <div>
               <h2 id="titlu-praguri">
-                Alerte stoc &amp; Editor praguri minime (C-08)
+                Alerte stoc &amp; Editor praguri minime
                 <span class="ca-count-badge" id="prag-count">0</span>
               </h2>
               <p class="ca-card-note">
@@ -892,7 +888,7 @@
             <div>
               <h2 id="titlu-ment-filtre">Analiză Mentenanță, Downtime (5 momente) &amp; Rapoarte Operator</h2>
               <p class="ca-card-note">
-                Read-only (C-24, C-26, C-27): descompunere completă a timpului de nefuncționare pe cele 4 faze,
+                Consultare detaliată: descompunere completă a timpului de nefuncționare pe cele 4 faze,
                 calcul exact al intervalelor „în așteptare” din <code>istoric_interventie</code> și rapoarte operator.
               </p>
             </div>
@@ -991,7 +987,7 @@
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Downtime total (C-26)</span>
+              <span class="ca-kpi-label">Downtime total</span>
               <span class="ca-chip ca-chip-rosu" id="ment-kpi-active-badge">—</span>
             </div>
             <div class="ca-kpi-valoare" id="ment-kpi-downtime">—</div>
@@ -1009,7 +1005,7 @@
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Întârziere reluare (C-27)</span>
+              <span class="ca-kpi-label">Întârziere reluare</span>
               <span class="ca-chip ca-chip-portocaliu" id="ment-kpi-piese-badge">—</span>
             </div>
             <div class="ca-kpi-valoare" id="ment-kpi-reluare">—</div>
@@ -1061,7 +1057,7 @@
             <div class="ca-card-head">
               <div>
                 <h2>
-                  Rapoarte operator &amp; Opriri/Reluări (C-24, C-26, C-27)
+                  Rapoarte operator &amp; Opriri/Reluări
                   <span class="ca-count-badge" id="ment-rap-count">0</span>
                 </h2>
                 <p class="ca-card-note">
@@ -1080,8 +1076,8 @@
                     <th>Comandă / Reparație</th>
                     <th>Stadiu &amp; Mecanici</th>
                     <th>Cele 5 momente (Oprire → Reluare)</th>
-                    <th class="ca-num">Așteptare (C-24)</th>
-                    <th class="ca-num">Downtime (C-26)</th>
+                    <th class="ca-num">Așteptare</th>
+                    <th class="ca-num">Downtime</th>
                     <th>Constatări / Lucrări &amp; Piese</th>
                   </tr>
                 </thead>
@@ -1172,7 +1168,7 @@
         <section class="ca-card" aria-labelledby="titlu-audit-filtre">
           <div class="ca-card-head">
             <div>
-              <h2 id="titlu-audit-filtre">Audit, Securitate &amp; Verificator Integritate DB (C-01, C-02, RNF-002..007)</h2>
+              <h2 id="titlu-audit-filtre">Audit, Securitate &amp; Verificator Integritate DB</h2>
               <p class="ca-card-note">
                 Monitorizare brute-force (<code>incercare_acces</code>), audit istoric conturi &amp; parole
                 (<code>cerere_cont</code>, <code>resetare_parola</code>), jurnal unificat și verificator automat de integritate DB.
@@ -1394,7 +1390,7 @@
               <div class="ca-card-head">
                 <div>
                   <h2>Distribuție conturi pe roluri &amp; departamente (SVG)</h2>
-                  <p class="ca-card-note">Conturi active vs dezactivate (C-02).</p>
+                  <p class="ca-card-note">Conturi active vs dezactivate.</p>
                 </div>
               </div>
               <div class="ca-legenda">
@@ -1487,7 +1483,7 @@
             <section class="ca-card" id="int-card-stoc">
               <div class="ca-card-head">
                 <div>
-                  <h2>1. Reconciliere matematică stoc (RNF-005)</h2>
+                  <h2>1. Reconciliere matematică stoc</h2>
                   <p class="ca-card-note" id="int-stoc-note">Verifică <code>stoc_piesa.cantitate == SUM(miscare_stoc.variatie_cantitate)</code>.</p>
                 </div>
                 <span class="ca-chip" id="int-stoc-badge">—</span>
@@ -1515,7 +1511,7 @@
             <section class="ca-card" id="int-card-opriri">
               <div class="ca-card-head">
                 <div>
-                  <h2>2. Consistență opriri &amp; reparații (C-27)</h2>
+                  <h2>2. Consistență opriri &amp; reparații</h2>
                   <p class="ca-card-note">Detectează reparații finalizate fără reluare sau intervale invalide.</p>
                 </div>
                 <span class="ca-chip" id="int-opriri-badge">—</span>
@@ -1541,7 +1537,7 @@
             <section class="ca-card" id="int-card-harta">
               <div class="ca-card-head">
                 <div>
-                  <h2>3. Integritate hartă digitală (C-16)</h2>
+                  <h2>3. Integritate hartă digitală</h2>
                   <p class="ca-card-note">Detectează echipamente active fără cod permanent sau fără coordonate X/Y.</p>
                 </div>
                 <span class="ca-chip" id="int-harta-badge">—</span>

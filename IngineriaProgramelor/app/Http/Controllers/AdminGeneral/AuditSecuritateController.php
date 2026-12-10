@@ -159,7 +159,7 @@ class AuditSecuritateController extends Controller
                 }
                 fputcsv($flux, [], $sep);
 
-                fputcsv($flux, ['OPRIRI INCONSISTENTE (C-27 / TIMESTAMP)'], $sep);
+                fputcsv($flux, ['OPRIRI INCONSISTENTE (REPARAȚIE FINALIZATĂ / TIMESTAMP)'], $sep);
                 fputcsv($flux, ['ID oprire', 'ID sesizare', 'Echipament', 'Hală', 'Oprit la', 'Finalizat la', 'Reluat la', 'Motiv'], $sep);
 
                 foreach ($date['integritate']['opriri_inconsistente'] as $o) {
@@ -176,7 +176,7 @@ class AuditSecuritateController extends Controller
                 }
                 fputcsv($flux, [], $sep);
 
-                fputcsv($flux, ['ECHIPAMENTE ACTIVE FĂRĂ COORDONATE / COD PE HARTĂ (C-16)'], $sep);
+                fputcsv($flux, ['ECHIPAMENTE ACTIVE FĂRĂ COORDONATE / COD PE HARTĂ'], $sep);
                 fputcsv($flux, ['ID echipament', 'Cod', 'Denumire', 'Hală', 'Lipsuri'], $sep);
 
                 foreach ($date['integritate']['echipamente_fara_harta'] as $e) {

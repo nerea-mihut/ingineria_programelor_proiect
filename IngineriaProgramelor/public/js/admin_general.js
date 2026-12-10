@@ -1678,7 +1678,7 @@
     actBadge.textContent = `${s.opriri_active} opriri active`;
     actBadge.className = "ca-chip " + (s.opriri_active > 0 ? "ca-chip-rosu" : "ca-chip-verde");
     document.getElementById("ment-kpi-downtime-sub").textContent =
-      `Din care timp „în așteptare” (C-24): ${formateazaDurata(s.timp_asteptare_total_sec)}`;
+      `Din care timp „în așteptare”: ${formateazaDurata(s.timp_asteptare_total_sec)}`;
 
     document.getElementById("ment-kpi-mttr").textContent =
       s.mttr_net_mediu_sec !== null ? formateazaDurata(s.mttr_net_mediu_sec) : "—";
@@ -1705,8 +1705,8 @@
       { nume: "1. Oprire → Raportare", sec: faze.faza_1_raportare_sec, culoare: "#a855f7" },
       { nume: "2. Raportare → Preluare (MTTA)", sec: faze.faza_2_mtta_sec, culoare: "#ef4444" },
       { nume: "3a. Reparație efectivă (MTTR net)", sec: faze.faza_3a_mttr_net_sec, culoare: "#eab308" },
-      { nume: "3b. Timp „în așteptare” (C-24)", sec: faze.faza_3b_asteptare_sec, culoare: "#3b82f6" },
-      { nume: "4. Finalizare → Reluare (C-27)", sec: faze.faza_4_reluare_sec, culoare: "#ff951f" },
+      { nume: "3b. Timp „în așteptare”", sec: faze.faza_3b_asteptare_sec, culoare: "#3b82f6" },
+      { nume: "4. Finalizare → Reluare", sec: faze.faza_4_reluare_sec, culoare: "#ff951f" },
     ];
 
     const maxSec = Math.max(0, ...randuri.map((r) => Number(r.sec || 0)));

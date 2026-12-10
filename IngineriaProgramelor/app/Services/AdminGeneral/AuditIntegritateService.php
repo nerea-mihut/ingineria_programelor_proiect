@@ -417,7 +417,7 @@ class AuditIntegritateService
             ->get()
             ->map(function ($r) {
                 $motiv = ($r->reluata_la === null && $r->stare_interventie === 'finalizata')
-                    ? 'Reparație finalizată (C-27), dar producția nu are confirmată reluarea'
+                    ? 'Reparație finalizată, dar producția nu are confirmată reluarea'
                     : 'Timestamp reluare anterior momentului opririi';
 
                 return [

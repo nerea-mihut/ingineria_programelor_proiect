@@ -25,7 +25,7 @@ class ExportConfigurabilService
         return [
             'sesizari' => [
                 'titlu' => 'Rapoarte operator / Sesizări',
-                'descriere' => 'Sesizările de defecțiune raportate de operatori (C-18, C-19), cu echipament, prioritate și stadiu.',
+                'descriere' => 'Sesizările de defecțiune raportate de operatori, cu echipament, prioritate și stadiu.',
                 'filtre' => ['de_la', 'pana_la', 'hala', 'id_echipament', 'prioritate', 'stadiu', 'id_operator', 'cautare'],
                 'sort_implicit' => ['coloana' => 'raportata_la', 'directie' => 'desc'],
                 'coloane' => [
@@ -51,7 +51,7 @@ class ExportConfigurabilService
             ],
             'opriri' => [
                 'titlu' => 'Opriri și reluări',
-                'descriere' => 'Evidența opririlor și reluărilor producției (C-25, C-26, C-27), cu cele 5 momente și durata totală.',
+                'descriere' => 'Evidența opririlor și reluărilor producției, cu cele 5 momente și durata totală.',
                 'filtre' => ['de_la', 'pana_la', 'hala', 'id_echipament', 'id_operator', 'stare_oprire', 'cautare'],
                 'sort_implicit' => ['coloana' => 'oprita_la', 'directie' => 'desc'],
                 'coloane' => [
@@ -81,7 +81,7 @@ class ExportConfigurabilService
             ],
             'stoc_curent' => [
                 'titlu' => 'Inventar — Stoc curent',
-                'descriere' => 'Stocul curent pe poziții (hală, rotomat, raft) și stări (utilizabilă, defectă, de verificat) (C-03, C-08, C-32).',
+                'descriere' => 'Stocul curent pe poziții (hală, rotomat, raft) și stări (utilizabilă, defectă, de verificat).',
                 'filtre' => ['categorie', 'hala', 'rotomat', 'stare', 'sub_prag', 'include_arhivate', 'cautare'],
                 'sort_implicit' => ['coloana' => 'cod_articol', 'directie' => 'asc'],
                 'coloane' => [
@@ -110,7 +110,7 @@ class ExportConfigurabilService
             ],
             'miscari_stoc' => [
                 'titlu' => 'Inventar — Mișcări de stoc',
-                'descriere' => 'Registrul imutabil de recepții, eliberări, corecții, eliminări și reintroduceri (C-07, C-09, C-32).',
+                'descriere' => 'Registrul imutabil de recepții, eliberări, corecții, eliminări și reintroduceri.',
                 'filtre' => ['de_la', 'pana_la', 'categorie', 'hala', 'tip', 'stare', 'id_utilizator', 'cautare'],
                 'sort_implicit' => ['coloana' => 'inregistrata_la', 'directie' => 'desc'],
                 'coloane' => [
@@ -141,7 +141,7 @@ class ExportConfigurabilService
             ],
             'interventii' => [
                 'titlu' => 'Istoric echipamente / Intervenții',
-                'descriere' => 'Intervențiile de mentenanță cu responsabil, constatări, lucrări efectuate și piese consumate (C-23, C-24).',
+                'descriere' => 'Intervențiile de mentenanță cu responsabil, constatări, lucrări efectuate și piese consumate.',
                 'filtre' => ['de_la', 'pana_la', 'hala', 'id_echipament', 'prioritate', 'stadiu_interventie', 'id_mecanic', 'cautare'],
                 'sort_implicit' => ['coloana' => 'preluata_la', 'directie' => 'desc'],
                 'coloane' => [
@@ -172,7 +172,7 @@ class ExportConfigurabilService
             ],
             'utilizatori' => [
                 'titlu' => 'Utilizatori și roluri',
-                'descriere' => 'Evidența conturilor din sistem, rolul atribuit, departamentul și starea activ/dezactivat (C-01, C-02).',
+                'descriere' => 'Evidența conturilor din sistem, rolul atribuit, departamentul și starea activ/dezactivat.',
                 'filtre' => ['rol', 'departament', 'activ', 'cautare'],
                 'sort_implicit' => ['coloana' => 'nume_complet', 'directie' => 'asc'],
                 'coloane' => [
@@ -194,7 +194,7 @@ class ExportConfigurabilService
             ],
             'audit_securitate' => [
                 'titlu' => 'Jurnal Securitate și Audit',
-                'descriere' => 'Înregistrările de securitate și control acces din incercare_acces (C-01, RNF-002, RNF-003).',
+                'descriere' => 'Înregistrările de securitate și control acces din incercare_acces.',
                 'filtre' => ['de_la', 'pana_la', 'tip_securitate', 'reusita', 'cautare'],
                 'sort_implicit' => ['coloana' => 'moment', 'directie' => 'desc'],
                 'coloane' => [

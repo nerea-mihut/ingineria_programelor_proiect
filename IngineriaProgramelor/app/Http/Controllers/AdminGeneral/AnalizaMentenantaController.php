@@ -83,8 +83,8 @@ class AnalizaMentenantaController extends Controller
                 'Stadiu', 'Mecanic responsabil', 'Toți mecanicii implicați', 'Nr. predări',
                 '1. Oprit la', '2. Raportat la', '3. Preluat la', '4. Finalizat la', '5. Reluat la',
                 'Faza 1 (Oprire→Raportare)', 'Faza 2 MTTA (Raportare→Preluare)',
-                'MTTR brut (Preluare→Finalizare)', 'Timp în așteptare (C-24)', 'MTTR net',
-                'Faza 4 (Finalizare→Reluare)', 'Downtime total (C-26)',
+                'MTTR brut (Preluare→Finalizare)', 'Timp în așteptare', 'MTTR net',
+                'Faza 4 (Finalizare→Reluare)', 'Downtime total',
                 'Constatări', 'Lucrări efectuate', 'Piese consumate',
             ], $sep);
 
