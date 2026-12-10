@@ -1,47 +1,76 @@
 "use strict";
 
 const pagina = document.body.dataset;
+const esteMecanic = pagina.esteMecanic === "1";
 const rute = {
     date: pagina.date,
-    actualizeaza: pagina.actualizeaza,
+    actualizeaza: pagina.actualizeaza || "",
     preia: pagina.preia,
     stare: pagina.stare,
-    preda: pagina.preda,
+    finalizeaza: pagina.finalizeaza,
+    piese: pagina.piese,
+    preda: pagina.preda || "",
     login: pagina.login,
     deconectare: pagina.deconectare,
 };
+const poateModifica = !esteMecanic && Boolean(rute.actualizeaza);
+const poatePreda = !esteMecanic && Boolean(rute.preda);
 const token = document.querySelector('meta[name="csrf-token"]').content;
 
 const STADII = {
     nepreluata: { eticheta: "Nepreluată", rang: 0 },
     in_lucru: { eticheta: "În lucru", rang: 1 },
     in_asteptare: { eticheta: "În așteptare", rang: 2 },
-    functioneaza: { eticheta: "Funcționează", rang: 3 },
-    inactiv: { eticheta: "Inactiv", rang: 4 },
+    repaus: { eticheta: "În repaus", rang: 3 },
+    functioneaza: { eticheta: "Funcționează", rang: 4 },
+    inactiv: { eticheta: "Inactiv", rang: 5 },
 };
 
 const PRIORITATI = { 1: "1 · Ridicată", 2: "2 · Medie", 3: "3 · Scăzută" };
 
+// "punct" = culoarea afisata in bara de sus (aceeasi cu a patratelor).
 const FILTRE = [
-    { id: "toate", eticheta: "Toate", potrivit: () => true },
+    { id: "toate", eticheta: "Toate", punct: null, potrivit: () => true },
     {
         id: "defecte",
         eticheta: "Cu defecțiuni",
+        punct: null,
         potrivit: (e) => STADII[e.stadiu].rang <= 2,
     },
     {
         id: "nepreluata",
         eticheta: "Nepreluate",
+        punct: "nepreluata",
         potrivit: (e) => e.stadiu === "nepreluata",
+    },
+    {
+        id: "in_lucru",
+        eticheta: "În lucru",
+        punct: "in_lucru",
+        potrivit: (e) => e.stadiu === "in_lucru",
+    },
+    {
+        id: "in_asteptare",
+        eticheta: "În așteptare",
+        punct: "in_asteptare",
+        potrivit: (e) => e.stadiu === "in_asteptare",
+    },
+    {
+        id: "repaus",
+        eticheta: "În repaus",
+        punct: "repaus",
+        potrivit: (e) => e.stadiu === "repaus",
     },
     {
         id: "functioneaza",
         eticheta: "Funcționează",
+        punct: "functioneaza",
         potrivit: (e) => e.stadiu === "functioneaza",
     },
     {
         id: "inactiv",
         eticheta: "Inactive",
+        punct: "inactiv",
         potrivit: (e) => e.stadiu === "inactiv",
     },
 ];
@@ -49,6 +78,7 @@ const FILTRE = [
 const stare = {
     echipamente: [],
     mecanici: [],
+    piese: [],
     filtru: "toate",
     text: "",
     deschis: null,
@@ -231,19 +261,22 @@ function deseneaza() {
 
     zonaFiltre.replaceChildren(
         ...FILTRE.map((f) =>
-            el("button", {
-                type: "button",
-                clasa: "chip" + (f.id === stare.filtru ? " activ" : ""),
-                text:
-                    f.eticheta +
+            el(
+                "button",
+                {
+                    type: "button",
+                    clasa: "chip" + (f.id === stare.filtru ? " activ" : ""),
+                    onclick: () => {
+                        stare.filtru = f.id;
+                        deseneaza();
+                    },
+                },
+                f.punct ? el("span", { clasa: "punct p-" + f.punct }) : null,
+                f.eticheta +
                     " (" +
                     stare.echipamente.filter(f.potrivit).length +
                     ")",
-                onclick: () => {
-                    stare.filtru = f.id;
-                    deseneaza();
-                },
-            }),
+            ),
         ),
     );
 
@@ -274,6 +307,52 @@ function campMotiv(placeholder) {
         placeholder,
         "aria-label": placeholder,
     });
+}
+
+// O linie "piesa + cantitate" din formularul de reparat.
+function liniePiesa() {
+    const select = el(
+        "select",
+        { "aria-label": "Piesă folosită" },
+        el("option", { value: "", text: "Alege piesa…" }),
+        ...stare.piese.map((p) =>
+            el("option", {
+                value: String(p.id_stoc),
+                text:
+                    p.cod +
+                    " · " +
+                    p.denumire +
+                    " — " +
+                    p.locatie +
+                    " (" +
+                    p.cantitate +
+                    " buc)",
+            }),
+        ),
+    );
+    const cantitate = el("input", {
+        type: "number",
+        min: "1",
+        step: "1",
+        value: "1",
+        inputmode: "numeric",
+        "aria-label": "Cantitate",
+    });
+    const linie = el(
+        "div",
+        { clasa: "rand-piesa" },
+        select,
+        cantitate,
+        el("button", {
+            type: "button",
+            clasa: "btn btn-secundar btn-sterge",
+            text: "×",
+            "aria-label": "Șterge piesa",
+            onclick: () => linie.remove(),
+        }),
+    );
+
+    return linie;
 }
 
 function cardSesizare(s) {
@@ -323,6 +402,126 @@ function cardSesizare(s) {
     }
 
     if (s.stadiu === "in_lucru" && s.al_meu) {
+        const constatari = el("textarea", {
+            rows: "2",
+            maxlength: "2000",
+            placeholder: "Constatări: ce defecțiune ai găsit? (opțional)",
+            "aria-label": "Constatări",
+        });
+        const lucrari = el("textarea", {
+            rows: "3",
+            maxlength: "2000",
+            placeholder: "Ce lucrări ai făcut? (obligatoriu)",
+            "aria-label": "Lucrări efectuate",
+        });
+        const listaPiese = el("div", { clasa: "lista-piese" });
+        const adaugaPiesa = el("button", {
+            type: "button",
+            clasa: "btn btn-secundar",
+            text:
+                stare.piese.length > 0
+                    ? "+ Adaugă piesă folosită"
+                    : "Nu există piese utilizabile în inventar",
+            disabled: stare.piese.length === 0,
+            onclick: () => listaPiese.append(liniePiesa()),
+        });
+
+        actiuni.push(
+            el(
+                "div",
+                { clasa: "bloc-reparat" },
+                el("strong", { text: "Ai terminat reparația?" }),
+                el(
+                    "label",
+                    { clasa: "camp-motiv" },
+                    el("span", { text: "Constatări" }),
+                    constatari,
+                ),
+                el(
+                    "label",
+                    { clasa: "camp-motiv" },
+                    el("span", { text: "Lucrări efectuate" }),
+                    lucrari,
+                ),
+                el(
+                    "div",
+                    { clasa: "camp-motiv" },
+                    el("span", {
+                        text: "Piese folosite (se scad automat din inventar)",
+                    }),
+                    listaPiese,
+                    adaugaPiesa,
+                ),
+                el("button", {
+                    type: "button",
+                    clasa: "btn btn-reparat btn-mare",
+                    text: "Marchează reparat",
+                    onclick: () => {
+                        if (lucrari.value.trim().length < 3) {
+                            arata(
+                                dlgMesaj,
+                                "Scrie pe scurt ce lucrări ai făcut.",
+                                "eroare",
+                            );
+                            return;
+                        }
+
+                        const piese = [];
+
+                        for (const linie of listaPiese.querySelectorAll(
+                            ".rand-piesa",
+                        )) {
+                            const select = linie.querySelector("select");
+                            const camp = linie.querySelector("input");
+
+                            if (!select.value) {
+                                continue;
+                            }
+
+                            const cantitate = Number(camp.value);
+                            const pozitie = stare.piese.find(
+                                (p) => String(p.id_stoc) === select.value,
+                            );
+
+                            if (!Number.isInteger(cantitate) || cantitate < 1) {
+                                arata(
+                                    dlgMesaj,
+                                    "Cantitatea pieselor trebuie să fie un număr întreg, cel puțin 1.",
+                                    "eroare",
+                                );
+                                return;
+                            }
+
+                            if (pozitie && cantitate > pozitie.cantitate) {
+                                arata(
+                                    dlgMesaj,
+                                    "Din " +
+                                        pozitie.cod +
+                                        " sunt disponibile doar " +
+                                        pozitie.cantitate +
+                                        " buc.",
+                                    "eroare",
+                                );
+                                return;
+                            }
+
+                            piese.push({
+                                id_stoc: Number(select.value),
+                                cantitate,
+                            });
+                        }
+
+                        executa(rute.finalizeaza, {
+                            id_sesizare: s.id,
+                            constatari: constatari.value.trim(),
+                            lucrari: lucrari.value.trim(),
+                            piese,
+                        });
+                    },
+                }),
+            ),
+        );
+
         const motiv = campMotiv(
             "De ce o pui în așteptare? (de exemplu: nu am piesa)",
         );
@@ -363,8 +562,8 @@ function cardSesizare(s) {
         );
     }
 
-    // Schimbarea responsabilului (doar pentru sesizari deja preluate).
-    if (s.stadiu !== "nepreluata") {
+    // Schimbarea responsabilului (doar pentru sesizari deja preluate; ascunsa pentru mecanic).
+    if (poatePreda && s.stadiu !== "nepreluata") {
         const select = el(
             "select",
             { "aria-label": "Mecanic nou" },
@@ -453,7 +652,7 @@ function sectiuneModificare(e) {
             { clasa: "comutator" },
             bifa,
             el("span", {
-                text: "Activ (apare pe Status echipamente și pe hartă)",
+                text: "Activ (apare în această listă și pe hartă)",
             }),
         ),
         el("button", {
@@ -502,15 +701,33 @@ function continutFereastra(e) {
         );
     }
 
-    if (e.sesizari.length === 0) {
+    if (e.stadiu === "repaus" && e.repaus) {
         continut.push(
-            el("p", { clasa: "ok-text", text: "Nicio sesizare deschisă." }),
+            el("p", {
+                clasa: "info-text",
+                text:
+                    "Reparat la " +
+                    dataScurta(e.repaus.reparata_la) +
+                    " (sesizarea #" +
+                    e.repaus.id_sesizare +
+                    "). Așteaptă confirmarea operatorului că producția a fost reluată.",
+            }),
         );
+    }
+
+    if (e.sesizari.length === 0) {
+        if (e.stadiu !== "repaus") {
+            continut.push(
+                el("p", { clasa: "ok-text", text: "Nicio sesizare deschisă." }),
+            );
+        }
     } else {
         e.sesizari.forEach((s) => continut.push(cardSesizare(s)));
     }
 
-    continut.push(sectiuneModificare(e));
+    if (poateModifica) {
+        continut.push(sectiuneModificare(e));
+    }
 
     document.getElementById("dlg-corp").replaceChildren(...continut);
 }
@@ -541,10 +758,16 @@ async function executa(url, cerere) {
 }
 
 async function incarca() {
-    const raspuns = await cere(rute.date);
+    const [raspuns, piese] = await Promise.all([
+        cere(rute.date),
+        rute.piese
+            ? cere(rute.piese).catch(() => ({ piese: [] }))
+            : Promise.resolve({ piese: [] }),
+    ]);
 
     stare.echipamente = raspuns.echipamente;
     stare.mecanici = raspuns.mecanici;
+    stare.piese = piese.piese;
     deseneaza();
 
     const acum = new Date();

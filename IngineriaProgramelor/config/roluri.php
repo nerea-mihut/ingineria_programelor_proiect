@@ -16,9 +16,9 @@ $moduleOperator = [
         'ruta' => 'raportare-defectiune',
     ],
     [
-        'titlu' => 'Opriri și reluări',
-        'descriere' => 'Înregistrezi și consulți opririle și reluările producției.',
-        'ruta' => 'opriri-reluari',
+        'titlu' => 'Reluarea activității',
+        'descriere' => 'Confirmă repornirea echipamentelor după finalizarea intervențiilor de mentenanță.',
+        'ruta' => 'reluare-activitate',
     ],
 ];
 
@@ -26,19 +26,16 @@ $moduleOperator = [
 
 $moduleMecanic = [
     [
-        'titlu' => 'Status echipamente',
-        'descriere' => 'Vezi defecțiunile raportate și preiei lucrarea.',
-        'ruta' => 'sesizari',
+        'titlu' => 'Inventar',
+        'descriere' => 'Vezi piesele și scazi stocul folosit.',
+        'ruta' => 'inventar',
+        'departament' => 'Mentenanță',
     ],
     [
-        'titlu' => 'Eliberare piese',
-        'descriere' => 'Scoți din stoc piesele folosite la intervenția ta.',
-        'ruta' => 'eliberare',
-    ],
-    [
-        'titlu' => 'Consultare inventar',
-        'descriere' => 'Cauți piese după cod sau denumire.',
-        'ruta' => null,
+        'titlu' => 'Echipamente',
+        'descriere' => 'Toate echipamentele cu starea lor: preiei sesizări și marchezi reparațiile.',
+        'ruta' => 'echipamente',
+        'departament' => 'Mentenanță',
     ],
 ];
 
@@ -77,18 +74,8 @@ $moduleAdministratorGeneral = [
 
 
 
-// Administratorul general vede sesizarile doar in varianta de vizualizare
-// (cea cu preluare este a mecanicului), deci scoatem "sesizari" din modulele mecanicului.
-$moduleMecanicPentruGeneral = array_values(array_filter(
-    $moduleMecanic,
-    fn (array $modul) => $modul['ruta'] !== 'sesizari'
-));
-
-
-
 return [
     'departamente' => ['Mentenanță', 'Producție'],
-
 
 
     'roluri' => [
@@ -119,7 +106,8 @@ return [
             'pagina_start' => 'panou',
             'module' => array_merge(
                 $moduleAdministratorGeneral,
-                $moduleAdministratorMentenanta
+                $moduleAdministratorMentenanta,
+                $moduleOperator
             ),
         ],
 

@@ -13,12 +13,6 @@
         ['AEB35',       'AEB 35',          68.0, 56.0, 24.0, 14.5, null],
         ['SIEMENS_FST', 'Siemens FST',     54.7, 77.0, 14.1, 15.4, null],
     ];
-
-    // Triunghi galben cu semnul exclamarii (interventie in asteptare)
-    $triunghi = fn (string $clasa) => '<svg class="' . $clasa . '" viewBox="0 0 24 22" role="img" aria-label="Intervenție în așteptare">'
-        . '<path d="M12 1.5 23 20.5H1z" fill="#facc15" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>'
-        . '<rect x="11" y="8" width="2" height="6.5" rx="1" fill="#111"/>'
-        . '<circle cx="12" cy="17" r="1.2" fill="#111"/></svg>';
 @endphp
 <!DOCTYPE html>
 <html lang="ro">
@@ -26,8 +20,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hala · M.E.S.H.</title>
-    <link rel="stylesheet" href="{{ asset('css/harta.css') }}?v=3">
-    <script src="{{ asset('js/harta.js') }}?v=3" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/harta.css') }}?v=5">
+    <script src="{{ asset('js/harta.js') }}?v=5" defer></script>
 </head>
 <body>
     <header class="bara">
@@ -40,11 +34,11 @@
         </div>
 
         <ul class="legenda">
-            <li><i class="punct verde"></i>Funcțional</li>
+            <li><i class="punct verde"></i>Funcționează</li>
+            <li><i class="punct rosu"></i>Raportat, nepreluat</li>
             <li><i class="punct galben"></i>Intervenție în lucru</li>
-            <li><i class="punct rosu"></i>Oprit, nepreluat</li>
-            <li><i class="punct portocaliu"></i>Raportat, nepreluat</li>
-            <li>{!! $triunghi('semn-legenda') !!}În așteptare</li>
+            <li><i class="punct mov"></i>În așteptare</li>
+            <li><i class="punct albastru"></i>În repaus (reparat)</li>
         </ul>
 
         <div class="stare-conexiune" id="stare-conexiune">Se încarcă…</div>
@@ -61,7 +55,6 @@
                         </svg>
                     @endif
                     <span>{{ $eticheta }}</span>
-                    {!! $triunghi('avertizare') !!}
                 </div>
             @endforeach
         </div>

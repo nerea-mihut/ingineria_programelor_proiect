@@ -11,8 +11,12 @@ class IstoricEchipamenteController extends Controller
 {
     private const PE_PAGINA = 50;
 
-    public function afiseaza()
+    public function afiseaza(Request $request)
     {
+        if ($this->esteMecanic($request)) {
+            return response()->view('erori.acces-interzis', [], 403);
+        }
+
         return view('istoric_echipamente.istoric', [
             'echipamente' => DB::table('echipament')
                 ->select('id_echipament', 'cod', 'denumire')
@@ -23,6 +27,10 @@ class IstoricEchipamenteController extends Controller
 
     public function date(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return response()->json(['succes' => false, 'mesaj' => 'Nu ai dreptul să accesezi istoricul echipamentelor.'], 403);
+        }
+
         $baza = $this->baza($this->filtre($request));
         $total = (clone $baza)->count('s.id_sesizare');
         $pagina = max(1, (int) $request->query('pagina', 1));
@@ -47,6 +55,10 @@ class IstoricEchipamenteController extends Controller
 
     public function detalii(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return response()->json(['succes' => false, 'mesaj' => 'Nu ai dreptul să accesezi istoricul echipamentelor.'], 403);
+        }
+
         $id = (int) $request->query('id_sesizare');
 
         $s = DB::table('sesizare as s')
@@ -128,6 +140,10 @@ class IstoricEchipamenteController extends Controller
     // Descarca raportul CSV (se deschide in Excel): antet cu filtre, apoi sesizarile.
     public function raport(Request $request)
     {
+        if ($this->esteMecanic($request)) {
+            return response()->json(['succes' => false, 'mesaj' => 'Nu ai dreptul să descarci raportul echipamentelor.'], 403);
+        }
+
         $filtre = $this->filtre($request);
         [$idEchipament, $deLa, $panaLa] = $filtre;
 
@@ -209,6 +225,11 @@ class IstoricEchipamenteController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'no-store',
         ]);
+    }
+
+    private function esteMecanic(Request $request): bool
+    {
+        return ($request->user()?->date()['rol'] ?? '') === 'mecanic';
     }
 
     // Evita ca Excel sa interpreteze textul ca formula (=, +, -, @).

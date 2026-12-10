@@ -4,13 +4,11 @@ use App\Http\Controllers\AdministrareConturiController;
 use App\Http\Controllers\AutentificareController;
 use App\Http\Controllers\ContController;
 use App\Http\Controllers\EchipamenteController;
-use App\Http\Controllers\EliberarePieseController;
 use App\Http\Controllers\HartaController;
 use App\Http\Controllers\InventarController;
 use App\Http\Controllers\IstoricEchipamenteController;
 use App\Http\Controllers\PanouController;
 use App\Http\Controllers\OperatorController;
-use App\Http\Controllers\OpririController;
 use App\Http\Controllers\SesizariController;
 use Illuminate\Support\Facades\Route;
 
@@ -67,27 +65,41 @@ Route::middleware(['autentificat', 'rol:monitor'])->group(function () {
 });
 
 
-// ----- Administratorul de departament Mentenanta (si administratorul general) -----
-Route::middleware(['autentificat', 'rol:administrator_departament,departament=Mentenanță'])->group(function () {
-    // Inventar
+// ----- Mentenanta: Inventar si Echipamente (administrator Mentenanta si mecanic; administrator general are acces peste tot) -----
+Route::middleware(['autentificat', 'rol:administrator_departament,mecanic,departament=Mentenanță'])->group(function () {
+    // Inventar (vizualizare, scadere stoc si istoric personal; operatiile administrative sunt blocate pentru mecanic)
     Route::get('/inventar', [InventarController::class, 'afiseaza'])->name('inventar');
     Route::get('/inventar-date', [InventarController::class, 'date'])->name('inventar-date');
-    Route::post('/inventar-adauga', [InventarController::class, 'adauga'])->name('inventar-adauga');
-    Route::post('/inventar-actualizeaza', [InventarController::class, 'actualizeaza'])->name('inventar-actualizeaza');
-    Route::post('/inventar-arhiveaza', [InventarController::class, 'arhiveaza'])->name('inventar-arhiveaza');
     Route::post('/inventar-stoc', [InventarController::class, 'ajusteazaStoc'])->name('inventar-stoc');
-    Route::get('/inventar-istoric', [InventarController::class, 'istoric'])->name('inventar-istoric');
-    Route::get('/inventar-raport', [InventarController::class, 'raport'])->name('inventar-raport');
+    Route::get('/inventar-istoricul-meu', [InventarController::class, 'istoriculMeu'])->name('inventar-istoricul-meu');
 
-    // Status echipamente (cu preluare si "in asteptare", ca mecanic)
+
+    // Operatii pe sesizari (preluare, "in asteptare", reparat cu piese), apelate din pagina Echipamente
     Route::get('/mentenanta-sesizari', [SesizariController::class, 'afiseaza'])->name('mentenanta-sesizari');
     Route::get('/mentenanta-sesizari-date', [SesizariController::class, 'date'])->name('mentenanta-sesizari-date');
     Route::post('/mentenanta-sesizari-preia', [SesizariController::class, 'preia'])->name('mentenanta-sesizari-preia');
     Route::post('/mentenanta-sesizari-stare', [SesizariController::class, 'schimbaStare'])->name('mentenanta-sesizari-stare');
+    Route::post('/mentenanta-sesizari-finalizeaza', [SesizariController::class, 'finalizeaza'])->name('mentenanta-sesizari-finalizeaza');
+    Route::get('/mentenanta-sesizari-piese', [SesizariController::class, 'piese'])->name('mentenanta-sesizari-piese');
 
-    // Modulul Echipamente: prioritate si activ/inactiv
+
+    // Modulul Echipamente (vizualizare si operatii pe sesizari)
     Route::get('/echipamente', [EchipamenteController::class, 'afiseaza'])->name('echipamente');
     Route::get('/echipamente-date', [EchipamenteController::class, 'date'])->name('echipamente-date');
+});
+
+
+// ----- Doar administratorul de departament Mentenanta (si administratorul general) -----
+Route::middleware(['autentificat', 'rol:administrator_departament,departament=Mentenanță'])->group(function () {
+    // Inventar: adaugare, editare, arhivare, istoric si raport
+    Route::post('/inventar-adauga', [InventarController::class, 'adauga'])->name('inventar-adauga');
+    Route::post('/inventar-actualizeaza', [InventarController::class, 'actualizeaza'])->name('inventar-actualizeaza');
+    Route::post('/inventar-arhiveaza', [InventarController::class, 'arhiveaza'])->name('inventar-arhiveaza');
+    Route::get('/inventar-istoric', [InventarController::class, 'istoric'])->name('inventar-istoric');
+    Route::get('/inventar-raport', [InventarController::class, 'raport'])->name('inventar-raport');
+
+
+    // Echipamente: prioritate, activ/inactiv si schimbare responsabil
     Route::post('/echipamente-actualizeaza', [EchipamenteController::class, 'actualizeaza'])->name('echipamente-actualizeaza');
     Route::post('/echipamente-preda', [EchipamenteController::class, 'preda'])->name('echipamente-preda');
 
@@ -100,26 +112,18 @@ Route::middleware(['autentificat', 'rol:administrator_departament,departament=Me
 });
 
 
-// ----- Mecanic: status echipamente (cu preluare) si eliberare piese -----
-Route::middleware(['autentificat', 'rol:mecanic'])->group(function () {
-    Route::get('/sesizari', [SesizariController::class, 'afiseaza'])->name('sesizari');
-    Route::get('/sesizari-date', [SesizariController::class, 'date'])->name('sesizari-date');
-    Route::post('/sesizari-preia', [SesizariController::class, 'preia'])->name('sesizari-preia');
-    Route::post('/sesizari-stare', [SesizariController::class, 'schimbaStare'])->name('sesizari-stare');
-
-    Route::get('/eliberare-piese', [EliberarePieseController::class, 'afiseaza'])->name('eliberare');
-    Route::get('/eliberare-piese-date', [EliberarePieseController::class, 'date'])->name('eliberare-date');
-    Route::post('/eliberare-piese', [EliberarePieseController::class, 'elibereaza'])->name('eliberare-trimite');
-});
-
-
 // ----- Paginile colegilor -----
 Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
     Route::get('/raportare-defectiune', [OperatorController::class, 'afiseaza'])->name('raportare-defectiune');
     Route::post('/raportare-defectiune', [OperatorController::class, 'raporteaza'])->name('operator-raporteaza');
 
+
     // Modulul Opriri și reluări (C-25, C-26, C-27)
     Route::get('/opriri-reluari', [OpririController::class, 'index'])->name('opriri-reluari');
     Route::post('/opriri-reluari', [OpririController::class, 'store'])->name('operator-oprire-store');
     Route::patch('/opriri-reluari/{oprire}/relua', [OpririController::class, 'relua'])->name('operator-oprire-relua');
+
+    // Reluarea activității după finalizarea intervenției
+    Route::get('/reluare-activitate', [OperatorController::class, 'reluareActivitate'])->name('operator.reluare.index');
+    Route::post('/reluare-activitate/{idSesizare}/reia', [OperatorController::class, 'reiaActivitate'])->name('operator.reluare.reia');
 });

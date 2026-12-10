@@ -1,4 +1,8 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
 :root {
     --fundal: #0b0b0b;
@@ -7,6 +11,8 @@
     --verde: #22c55e;
     --galben: #facc15;
     --rosu: #ef4444;
+    --mov: #8b6bd9;
+    --albastru: #4fc3f7;
     --text: #f3f3f3;
 }
 
@@ -28,28 +34,76 @@ body {
     border-bottom: 1px solid #2a2a2d;
 }
 
-.marca { display: flex; align-items: center; gap: 0.75rem; }
-.marca div { display: flex; flex-direction: column; line-height: 1.2; }
-.marca span:not(.logo) { font-size: 0.8rem; color: #a0a0a5; }
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.marca div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+.marca span:not(.logo) {
+    font-size: 0.8rem;
+    color: #a0a0a5;
+}
 
 .logo {
-    width: 2.2rem; height: 2.2rem;
-    display: grid; place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    display: grid;
+    place-items: center;
     background: var(--portocaliu);
-    color: #111; font-weight: 800;
+    color: #111;
+    font-weight: 800;
     border-radius: 0.6rem;
 }
 
-.legenda { display: flex; gap: 1.5rem; list-style: none; font-size: 0.95rem; }
-.legenda li { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
-.punct { width: 0.8rem; height: 0.8rem; border-radius: 50%; display: inline-block; }
-.punct.verde { background: var(--verde); }
-.punct.galben { background: var(--galben); }
-.punct.rosu { background: var(--rosu); }
-.semn-legenda { width: 1.15rem; height: auto; }
+.legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.25rem;
+    list-style: none;
+    font-size: 0.95rem;
+}
+.legenda li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+.punct {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    display: inline-block;
+}
+.punct.verde {
+    background: var(--verde);
+}
+.punct.galben {
+    background: var(--galben);
+}
+.punct.mov {
+    background: var(--mov);
+}
+.punct.albastru {
+    background: var(--albastru);
+}
+.punct.rosu {
+    background: var(--rosu);
+}
 
-.stare-conexiune { font-size: 0.85rem; color: #a0a0a5; white-space: nowrap; text-align: right; }
-.stare-conexiune.eroare { color: var(--rosu); }
+.stare-conexiune {
+    font-size: 0.85rem;
+    color: #a0a0a5;
+    white-space: nowrap;
+    text-align: right;
+}
+.stare-conexiune.eroare {
+    color: var(--rosu);
+}
 
 .scena {
     flex: 1;
@@ -82,7 +136,10 @@ body {
     border-radius: 0.4rem;
     background: var(--fill);
     box-shadow: 0 0 14px var(--glow);
-    transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+    transition:
+        background 0.4s,
+        border-color 0.4s,
+        box-shadow 0.4s;
 }
 
 .utilaj span {
@@ -92,10 +149,37 @@ body {
     overflow-wrap: anywhere;
 }
 
-.stare-necunoscut { --fill: #2c2c30; --stroke: #5a5a5f; --glow: transparent; color: #9a9aa0; }
-.stare-verde  { --fill: rgba(34, 197, 94, 0.22);  --stroke: var(--verde);  --glow: rgba(34, 197, 94, 0.35); }
-.stare-galben { --fill: rgba(250, 204, 21, 0.22); --stroke: var(--galben); --glow: rgba(250, 204, 21, 0.35); }
-.stare-rosu   { --fill: rgba(239, 68, 68, 0.3);   --stroke: var(--rosu);   --glow: rgba(239, 68, 68, 0.55); }
+.stare-necunoscut {
+    --fill: #2c2c30;
+    --stroke: #5a5a5f;
+    --glow: transparent;
+    color: #9a9aa0;
+}
+.stare-verde {
+    --fill: rgba(34, 197, 94, 0.22);
+    --stroke: var(--verde);
+    --glow: rgba(34, 197, 94, 0.35);
+}
+.stare-galben {
+    --fill: rgba(250, 204, 21, 0.22);
+    --stroke: var(--galben);
+    --glow: rgba(250, 204, 21, 0.35);
+}
+.stare-mov {
+    --fill: rgba(139, 107, 217, 0.28);
+    --stroke: var(--mov);
+    --glow: rgba(139, 107, 217, 0.45);
+}
+.stare-albastru {
+    --fill: rgba(79, 195, 247, 0.24);
+    --stroke: var(--albastru);
+    --glow: rgba(79, 195, 247, 0.4);
+}
+.stare-rosu {
+    --fill: rgba(239, 68, 68, 0.3);
+    --stroke: var(--rosu);
+    --glow: rgba(239, 68, 68, 0.55);
+}
 
 /* Utilajul in forma de L (AAP 11 U 13): conturul este un poligon SVG. */
 .utilaj.forma-l {
@@ -121,7 +205,9 @@ body {
     stroke-width: 2px;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
-    transition: fill 0.4s, stroke 0.4s;
+    transition:
+        fill 0.4s,
+        stroke 0.4s;
 }
 
 .forma-l span {
@@ -131,32 +217,8 @@ body {
     transform: translate(-50%, -50%);
 }
 
-/* Triunghiul de avertizare: apare doar cand exista o interventie in asteptare. */
-.avertizare {
-    display: none;
-    position: absolute;
-    top: -0.6rem;
-    right: -0.6rem;
-    z-index: 2;
-    width: clamp(1.1rem, 2.3vw, 2.1rem);
-    height: auto;
-    filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.8));
-}
-
-.utilaj.in-asteptare .avertizare {
-    display: block;
-    animation: puls 1.4s ease-in-out infinite;
-}
-
-@keyframes puls {
-    50% { transform: scale(1.18); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .utilaj.in-asteptare .avertizare { animation: none; }
-}
-
 @media (max-width: 800px) {
-    .bara { flex-wrap: wrap; }
-    .legenda { flex-wrap: wrap; gap: 0.75rem 1rem; }
+    .bara {
+        flex-wrap: wrap;
+    }
 }

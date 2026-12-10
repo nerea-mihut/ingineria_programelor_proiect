@@ -151,6 +151,10 @@ class InventarController extends Controller
     // Adauga o piesa noua, cu stoc initial optional: cantitati pe stari, in aceeasi hala, rotomat si raft.
     public function adauga(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să adaugi piese.');
+        }
+
         $eroare = $this->valideaza($request, [
             'cod' => ['required', 'string', 'max:60', Rule::unique('articol', 'cod_articol')],
             'denumire' => ['required', 'string', 'max:150'],
@@ -221,6 +225,10 @@ class InventarController extends Controller
     // Modifica datele piesei (codul ramane neschimbat).
     public function actualizeaza(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să modifici piese.');
+        }
+
         $eroare = $this->valideaza($request, [
             'id_articol' => ['required', 'integer', Rule::exists('articol', 'id_articol')],
             'denumire' => ['required', 'string', 'max:150'],
@@ -248,6 +256,10 @@ class InventarController extends Controller
     // Arhiveaza sau restaureaza o piesa. Istoricul miscarilor se pastreaza.
     public function arhiveaza(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să arhivezi sau să restaurezi piese.');
+        }
+
         $eroare = $this->valideaza($request, [
             'id_articol' => ['required', 'integer', Rule::exists('articol', 'id_articol')],
             'arhivat' => ['required', 'boolean'],
@@ -290,6 +302,10 @@ class InventarController extends Controller
 
         if ($eroare !== null) {
             return $eroare;
+        }
+
+        if ($this->esteMecanic($request) && (string) $request->input('operatie') !== 'scadere') {
+            return $this->eroare(403, 'Mecanicul poate efectua doar scădere din stoc.');
         }
 
         $idArticol = (int) $request->input('id_articol');
@@ -415,9 +431,100 @@ class InventarController extends Controller
         ];
     }
 
+    // Istoricul personal al utilizatorului autentificat: doar piesele scazute de el din stoc
+    // (atat prin eliberari la interventii, cat si prin scaderi directe din Inventar).
+    public function istoriculMeu(Request $request): JsonResponse
+    {
+        $eroare = $this->valideaza($request, [
+            'cautare' => ['nullable', 'string', 'max:100'],
+            'pagina' => ['nullable', 'integer', 'min:1', 'max:100000'],
+        ]);
+
+        if ($eroare !== null) {
+            return $eroare;
+        }
+
+        $pagina = max(1, (int) $request->input('pagina', 1));
+        $idUtilizator = (int) $request->user()->id_utilizator;
+
+        $baza = DB::table('miscare_stoc as m')
+            ->join('stoc_piesa as sp', 'sp.id_stoc', '=', 'm.id_stoc')
+            ->join('articol as a', 'a.id_articol', '=', 'sp.id_articol')
+            ->join('amplasare as am', 'am.id_amplasare', '=', 'sp.id_amplasare')
+            ->leftJoin('interventie as i', 'i.id_interventie', '=', 'm.id_interventie')
+            ->leftJoin('sesizare as s', 's.id_sesizare', '=', 'i.id_sesizare')
+            ->leftJoin('echipament as e', 'e.id_echipament', '=', 's.id_echipament')
+            ->where('m.id_utilizator', $idUtilizator)
+            ->where('m.variatie_cantitate', '<', 0);
+
+        if ($request->filled('cautare')) {
+            $text = '%' . addcslashes(trim((string) $request->input('cautare')), '%_\\') . '%';
+
+            $baza->where(function ($w) use ($text) {
+                $w->where('a.cod_articol', 'like', $text)
+                    ->orWhere('a.denumire', 'like', $text)
+                    ->orWhere('m.motiv', 'like', $text)
+                    ->orWhere('e.cod', 'like', $text)
+                    ->orWhere('e.denumire', 'like', $text);
+            });
+        }
+
+        $total = (clone $baza)
+            ->selectRaw('COUNT(*) AS nr, COALESCE(SUM(-m.variatie_cantitate), 0) AS bucati')
+            ->first();
+
+        $randuri = $baza
+            ->select([
+                'm.id_miscare', 'm.inregistrata_la', 'm.tip', 'm.variatie_cantitate', 'm.motiv', 'm.id_interventie',
+                'a.cod_articol', 'a.denumire', 'a.arhivat',
+                'am.hala', 'am.rotomat', 'am.raft', 'sp.stare',
+                's.id_sesizare', 's.descriere_problema',
+                'e.cod as echipament_cod', 'e.denumire as echipament',
+            ])
+            ->orderByDesc('m.inregistrata_la')
+            ->orderByDesc('m.id_miscare')
+            ->forPage($pagina, self::PE_PAGINA)
+            ->get()
+            ->map(fn ($r) => [
+                'id' => (int) $r->id_miscare,
+                'moment' => $r->inregistrata_la,
+                'tip' => $r->tip,
+                'cantitate' => -(int) $r->variatie_cantitate,
+                'cod' => $r->cod_articol,
+                'denumire' => $r->denumire,
+                'arhivat' => (bool) $r->arhivat,
+                'hala' => $r->hala,
+                'rotomat' => $r->rotomat,
+                'raft' => $r->raft,
+                'stare' => $r->stare,
+                'motiv' => $r->motiv,
+                'interventie' => $r->id_interventie !== null ? (int) $r->id_interventie : null,
+                'sesizare' => $r->id_sesizare !== null ? (int) $r->id_sesizare : null,
+                'echipament_cod' => $r->echipament_cod,
+                'echipament' => $r->echipament,
+                'problema' => $r->descriere_problema,
+            ])
+            ->all();
+
+        return response()
+            ->json([
+                'succes' => true,
+                'pagina' => $pagina,
+                'pe_pagina' => self::PE_PAGINA,
+                'total' => (int) $total->nr,
+                'bucati' => (int) $total->bucati,
+                'randuri' => $randuri,
+            ])
+            ->header('Cache-Control', 'no-store');
+    }
+
     // Fereastra "Istoric inventar": miscarile filtrate, paginate, cu totaluri.
     public function istoric(Request $request): JsonResponse
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să accesezi istoricul inventarului.');
+        }
+
         $eroare = $this->valideaza($request, $this->reguliFiltru());
 
         if ($eroare !== null) {
@@ -476,6 +583,10 @@ class InventarController extends Controller
     // Descarca raportul CSV (Excel): miscarile cu filtrele curente + stocul curent al TUTUROR pieselor.
     public function raport(Request $request): Response
     {
+        if ($this->esteMecanic($request)) {
+            return $this->eroare(403, 'Nu ai dreptul să descarci raportul de inventar.');
+        }
+
         $eroare = $this->valideaza($request, $this->reguliFiltru());
 
         if ($eroare !== null) {
@@ -657,6 +768,11 @@ class InventarController extends Controller
         }
 
         return null;
+    }
+
+    private function esteMecanic(Request $request): bool
+    {
+        return ($request->user()?->date()['rol'] ?? '') === 'mecanic';
     }
 
     private function eroare(int $cod, string $mesaj): JsonResponse

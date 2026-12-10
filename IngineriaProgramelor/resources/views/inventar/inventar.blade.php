@@ -5,20 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Inventar · M.E.S.H.</title>
-    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <script src="{{ asset('js/inventar.js') }}?v=6" defer></script>
+    <script src="{{ asset('js/inventar.js') }}?v=8" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
+@php
+    $esteMecanic = ($utilizator['rol'] ?? '') === 'mecanic';
+@endphp
 <body
+    data-este-mecanic="{{ $esteMecanic ? '1' : '0' }}"
     data-date="{{ route('inventar-date', [], false) }}"
+    @unless($esteMecanic)
     data-adauga="{{ route('inventar-adauga', [], false) }}"
     data-actualizeaza="{{ route('inventar-actualizeaza', [], false) }}"
     data-arhiveaza="{{ route('inventar-arhiveaza', [], false) }}"
-    data-stoc="{{ route('inventar-stoc', [], false) }}"
     data-istoric="{{ route('inventar-istoric', [], false) }}"
     data-raport="{{ route('inventar-raport', [], false) }}"
+    @endunless
+    data-stoc="{{ route('inventar-stoc', [], false) }}"
+    data-istoricul-meu="{{ route('inventar-istoricul-meu', [], false) }}"
     data-login="{{ route('login', [], false) }}"
     data-deconectare="{{ route('deconectare', [], false) }}">
 
@@ -40,11 +47,18 @@
         <section class="titlu-pagina">
             <div>
                 <h1>Inventar piese</h1>
-                <p>Vezi stocul, adaugi piese noi și ajustezi cantitățile. Fiecare modificare rămâne în istoric.</p>
+                @if($esteMecanic)
+                    <p>Vezi stocul și scazi piesele folosite. Fiecare modificare rămâne în istoric.</p>
+                @else
+                    <p>Vezi stocul, adaugi piese noi și ajustezi cantitățile. Fiecare modificare rămâne în istoric.</p>
+                @endif
             </div>
             <div class="butoane-titlu">
-                <button type="button" class="btn btn-secundar" id="btn-istoric">Istoric și raport</button>
-                <button type="button" class="btn btn-primar" id="btn-adauga">+ Adaugă piesă</button>
+                <a class="btn btn-secundar" href="{{ route('panou') }}">← Înapoi</a>
+                @unless($esteMecanic)
+                    <button type="button" class="btn btn-secundar" id="btn-istoric">Istoric și raport</button>
+                    <button type="button" class="btn btn-primar" id="btn-adauga">+ Adaugă piesă</button>
+                @endunless
             </div>
         </section>
 
@@ -55,6 +69,9 @@
                 <input type="checkbox" id="arata-arhivate">
                 Arată piesele arhivate
             </label>
+            @if($esteMecanic)
+                <button type="button" class="btn btn-secundar" id="btn-istoricul-meu">Istoricul meu</button>
+            @endif
             <span class="sumar" id="sumar" role="status"></span>
         </section>
 
@@ -84,6 +101,7 @@
 
     <datalist id="lista-hale"></datalist>
 
+    @unless($esteMecanic)
     <!-- Adaugare / editare piesa -->
     <dialog id="dlg-articol" class="dialog">
         <form id="form-articol">
@@ -137,6 +155,7 @@
             </footer>
         </form>
     </dialog>
+    @endunless
 
     <!-- Stoc: adaugare / scadere -->
     <dialog id="dlg-stoc" class="dialog lat">
@@ -165,9 +184,13 @@
             <div class="grila">
                 <label class="camp">Operație
                     <select name="operatie">
+                        @unless($esteMecanic)
                         <option value="receptie">Adaugă piese (recepție)</option>
+                        @endunless
                         <option value="scadere">Scade piese (corecție)</option>
+                        @unless($esteMecanic)
                         <option value="eliminare">Elimină din stoc (piese defecte)</option>
+                        @endunless
                     </select>
                 </label>
                 <label class="camp">Cantitate
@@ -193,8 +216,8 @@
                 </label>
             </div>
 
-            <label class="camp">Motiv <span class="indiciu" id="indiciu-motiv">(opțional la recepție)</span>
-                <input name="motiv" maxlength="255" autocomplete="off" placeholder="De exemplu: livrare nouă, piesă ruptă, inventariere">
+            <label class="camp">Motiv <span class="indiciu" id="indiciu-motiv">{{ $esteMecanic ? '(obligatoriu)' : '(opțional la recepție)' }}</span>
+                <input name="motiv" maxlength="255" autocomplete="off" placeholder="{{ $esteMecanic ? 'De exemplu: piesă folosită la intervenție' : 'De exemplu: livrare nouă, piesă ruptă, inventariere' }}">
             </label>
 
             <p class="mesaj-form" id="mesaj-stoc" role="alert" hidden></p>
@@ -207,6 +230,7 @@
         </form>
     </dialog>
 
+    @unless($esteMecanic)
     <!-- Istoric inventar + raport (pagina mare, butoane sus) -->
     <dialog id="dlg-istoric" class="ecran-intreg">
         <form id="form-istoric">
@@ -279,6 +303,52 @@
             </div>
         </form>
     </dialog>
+    @endunless
+
+    @if($esteMecanic)
+    <!-- Istoricul personal al mecanicului: doar piesele scazute de el -->
+    <dialog id="dlg-istoricul-meu" class="ecran-intreg">
+        <div class="dlg-istoric-corp">
+            <div class="bara-istoric">
+                <button type="button" class="btn-mare btn-inapoi" data-inchide>← Înapoi</button>
+                <input type="search" id="cautare-istoricul-meu" class="cautare-istoric" maxlength="100" autocomplete="off"
+                       placeholder="Caută după piesă, echipament sau motiv…" aria-label="Caută în istoricul meu">
+            </div>
+
+            <div class="corp-istoric-ecran">
+                <h2 class="titlu-istoric">Istoricul meu · piese scăzute din stoc</h2>
+
+                <p class="sumar-istoric" id="sumar-istoricul-meu" role="status"></p>
+                <p class="mesaj-form" id="mesaj-istoricul-meu" role="alert" hidden></p>
+
+                <div class="istoric-cadru">
+                    <table class="tabel">
+                        <thead>
+                            <tr>
+                                <th>Data și ora</th>
+                                <th>Tip</th>
+                                <th>Cod</th>
+                                <th>Denumire</th>
+                                <th>Amplasare</th>
+                                <th>Stare</th>
+                                <th class="nr">Scăzut</th>
+                                <th>Intervenție / echipament</th>
+                                <th>Motiv</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corp-istoricul-meu"></tbody>
+                    </table>
+                    <p class="gol" id="gol-istoricul-meu" hidden>Nu ai înregistrat încă scăderi din stoc.</p>
+                </div>
+
+                <div class="paginare">
+                    <button type="button" class="btn-mare" id="istoricul-meu-inapoi">◀ Mai noi</button>
+                    <button type="button" class="btn-mare" id="istoricul-meu-inainte">Mai vechi ▶</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+    @endif
 
     <div class="anunt" id="anunt" role="status" aria-live="polite"></div>
 </body>
