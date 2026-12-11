@@ -33,7 +33,6 @@
     zileGrafic: 14,
     filtruCoada: "toate",
     cautareCoada: "",
-    autoRefresh: true,
     timer: null,
     dateTablou: null,
 
@@ -64,8 +63,6 @@
   // Elemente DOM comune
   const liveDot = document.getElementById("live-dot");
   const liveText = document.getElementById("live-text");
-  const toggleAuto = document.getElementById("toggle-auto");
-  const btnReincarca = document.getElementById("btn-reincarca");
   const tablouEroare = document.getElementById("tablou-eroare");
   const tooltip = document.getElementById("ca-tooltip");
   const toast = document.getElementById("ca-toast");
@@ -286,7 +283,6 @@
   // =========================================================================
 
   async function incarcaTablou() {
-    btnReincarca.disabled = true;
     tablouEroare.hidden = true;
 
     try {
@@ -296,15 +292,13 @@
       stare.dateTablou = date;
       randeazaTablou(date);
 
-      liveDot.className = "ca-dot-live" + (stare.autoRefresh ? "" : " pauza");
-      liveText.textContent = `Actualizat la ${date.actualizat_la} (${date.data_curenta})`;
+      liveDot.className = "ca-dot-live";
+      liveText.textContent = `Actualizat automat la ${date.actualizat_la} (${date.data_curenta})`;
     } catch (err) {
       liveDot.className = "ca-dot-live eroare";
       liveText.textContent = "Eroare la actualizare";
       tablouEroare.textContent = err.message || "Eroare neașteptată la încărcarea datelor.";
       tablouEroare.hidden = false;
-    } finally {
-      btnReincarca.disabled = false;
     }
   }
 
@@ -3024,38 +3018,14 @@
     randeazaCoada();
   });
 
-  btnReincarca.addEventListener("click", () => {
-    if (stare.tabActiv === "inventar") {
-      incarcaInventar(stare.inventarPagina);
-    } else if (stare.tabActiv === "praguri") {
-      incarcaPraguri();
-    } else if (stare.tabActiv === "mentenanta") {
-      incarcaMentenanta();
-    } else if (stare.tabActiv === "audit") {
-      incarcaAudit();
-    } else if (stare.tabActiv === "export") {
-      previzualizeazaExport();
-    } else {
-      incarcaTablou();
-    }
-  });
-
-  function configureazaPolling() {
+  function pornestePollingAutomat() {
     clearInterval(stare.timer);
-    if (stare.autoRefresh) {
-      stare.timer = setInterval(() => {
-        if (!document.hidden && stare.tabActiv === "tablou") {
-          incarcaTablou();
-        }
-      }, 30000);
-    }
+    stare.timer = setInterval(() => {
+      if (!document.hidden && stare.tabActiv === "tablou") {
+        incarcaTablou();
+      }
+    }, 15000);
   }
-
-  toggleAuto.addEventListener("change", () => {
-    stare.autoRefresh = toggleAuto.checked;
-    liveDot.className = "ca-dot-live" + (stare.autoRefresh ? "" : " pauza");
-    configureazaPolling();
-  });
 
   // Inițializare la încărcarea paginii
   const hashInitial = window.location.hash.replace(/^#/, "");
@@ -3064,5 +3034,5 @@
   }
 
   incarcaTablou();
-  configureazaPolling();
+  pornestePollingAutomat();
 })();
