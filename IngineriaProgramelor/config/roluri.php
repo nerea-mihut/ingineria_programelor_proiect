@@ -107,7 +107,6 @@ return [
             'module' => array_merge(
                 $moduleAdministratorGeneral,
                 $moduleAdministratorMentenanta,
-                $moduleOperator
             ),
         ],
 
