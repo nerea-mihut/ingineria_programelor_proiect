@@ -24,15 +24,14 @@
     <script src="{{ asset('js/harta.js') }}?v=5" defer></script>
 </head>
 <body>
-    <header class="bara">
-        <div class="marca">
+    <header class="bara"> 
+        <a href="{{ route('logout') }}" class="marca">
             <span class="logo" aria-hidden="true">M</span>
             <div>
                 <strong>M.E.S.H.</strong>
                 <span>Monitor hală</span>
             </div>
-        </div>
-
+        </a>
         <ul class="legenda">
             <li><i class="punct verde"></i>Funcționează</li>
             <li><i class="punct rosu"></i>Raportat, nepreluat</li>
