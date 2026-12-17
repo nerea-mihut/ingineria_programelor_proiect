@@ -15,20 +15,7 @@
   <body class="compact">
     <div class="layout">
       <header class="brand">
-        <span class="logo" aria-hidden="true">
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-          >
-            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
-
-            <path d="M8 3v7h8V3M12 10v4M8 17h8"></path>
-          </svg>
-        </span>
+        <span class="logo" aria-hidden="true">M</span>
 
         <div>
           <strong>M.E.S.H.</strong>

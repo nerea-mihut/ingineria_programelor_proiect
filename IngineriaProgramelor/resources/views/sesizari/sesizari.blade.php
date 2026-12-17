@@ -7,7 +7,7 @@
     <title>Status echipamente · M.E.S.H.</title>
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/sesizari.css') }}?v=5">
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=2">
     <script src="{{ asset('js/sesizari.js') }}?v=5" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
@@ -21,13 +21,13 @@
     data-deconectare="{{ route('deconectare', [], false) }}">
 
     <header class="bara">
-        <div class="marca">
+        <a class="marca" href="{{ route('panou') }}">
             <span class="logo" aria-hidden="true">M</span>
             <div>
                 <strong>M.E.S.H.</strong>
                 <span>Mentenanță, Erori, Stocuri, Hală</span>
             </div>
-        </div>
+        </a>
 
         <div style="display:none" aria-hidden="true">
             <button type="button" id="btn-deconectare">Deconectare</button>

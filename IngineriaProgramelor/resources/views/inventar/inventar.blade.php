@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Inventar · M.E.S.H.</title>
-    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=5">
     <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=5">
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=2">
     <script src="{{ asset('js/inventar.js') }}?v=9" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
@@ -30,13 +30,13 @@
     data-deconectare="{{ route('deconectare', [], false) }}">
 
     <header class="bara">
-        <div class="marca">
+        <a class="marca" href="{{ route('panou') }}">
             <span class="logo" aria-hidden="true">M</span>
             <div>
                 <strong>M.E.S.H.</strong>
                 <span>Mentenanță, Erori, Stocuri, Hală</span>
             </div>
-        </div>
+        </a>
 
         <div style="display:none" aria-hidden="true">
             <button type="button" id="btn-deconectare">Deconectare</button>
@@ -234,14 +234,13 @@
     <!-- Istoric inventar + raport (acelasi template vizual ca Istoric echipamente) -->
     <dialog id="dlg-istoric" class="ecran-intreg">
         <header class="bara">
-            <div class="marca">
+            <a class="marca" href="{{ route('panou') }}">
                 <span class="logo" aria-hidden="true">M</span>
                 <div>
                     <strong>M.E.S.H.</strong>
                     <span>Mentenanță, Erori, Stocuri, Hală</span>
                 </div>
-            </div>
-            <button type="button" class="btn btn-secundar" data-inchide>← Înapoi la inventar</button>
+            </a>
         </header>
 
         <div class="continut pagina-istoric">
@@ -250,6 +249,9 @@
                     <div>
                         <h2>Istoric inventar</h2>
                         <p>Alege perioada, tipul de mișcare sau piesa. Exportul CSV folosește filtrele active.</p>
+                    </div>
+                    <div class="butoane-titlu">
+                        <button type="button" class="btn btn-secundar" data-inchide>← Înapoi</button>
                     </div>
                 </section>
 
@@ -342,14 +344,13 @@
     <!-- Istoricul personal al mecanicului: doar piesele scazute de el -->
     <dialog id="dlg-istoricul-meu" class="ecran-intreg">
         <header class="bara">
-            <div class="marca">
+            <a class="marca" href="{{ route('panou') }}">
                 <span class="logo" aria-hidden="true">M</span>
                 <div>
                     <strong>M.E.S.H.</strong>
                     <span>Mentenanță, Erori, Stocuri, Hală</span>
                 </div>
-            </div>
-            <button type="button" class="btn btn-secundar" data-inchide>← Înapoi la inventar</button>
+            </a>
         </header>
 
         <div class="continut pagina-istoric">
@@ -358,6 +359,9 @@
                     <div>
                         <h2>Istoricul meu</h2>
                         <p>Piesele scăzute din stoc de tine, cu intervenția și motivul aferent.</p>
+                    </div>
+                    <div class="butoane-titlu">
+                        <button type="button" class="btn btn-secundar" data-inchide>← Înapoi</button>
                     </div>
                 </section>
 

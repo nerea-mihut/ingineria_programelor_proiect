@@ -6,10 +6,10 @@
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <title>Centru de Comandă · M.E.S.H.</title>
 
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
-    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=5" />
+    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=7" />
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=2" />
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/admin_general.js') }}?v=7" defer></script>
+    <script src="{{ asset('js/admin_general.js') }}?v=8" defer></script>
   </head>
 
   <body
@@ -25,24 +25,13 @@
     data-export-preview-url="{{ route('centru-admin.export-previzualizare', [], false) }}"
     data-export-descarca-url="{{ route('centru-admin.export-descarca', [], false) }}"
     data-harta-url="{{ route('harta', [], false) }}"
+    data-panou-url="{{ route('panou', [], false) }}"
     data-login-url="{{ route('login', [], false) }}"
     data-deconectare-url="{{ route('deconectare', [], false) }}"
   >
     <header class="topbar">
       <a class="brand" href="{{ route('panou') }}">
-        <span class="logo" aria-hidden="true">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-          >
-            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
-            <path d="M8 3v7h8V3M12 10v4M8 17h8"></path>
-          </svg>
-        </span>
+        <span class="logo" aria-hidden="true">M</span>
         <span class="brand-text">
           <strong>M.E.S.H.</strong>
           <span>Mentenanță, Erori, Stocuri, Hală</span>
@@ -67,6 +56,8 @@
             analiză downtime și export configurabil.
           </p>
         </div>
+
+        <button type="button" class="ca-btn" id="btn-inapoi-pagina">← Înapoi</button>
       </section>
 
       <nav class="ca-tabs" role="tablist" aria-label="Secțiuni Centru de Comandă">

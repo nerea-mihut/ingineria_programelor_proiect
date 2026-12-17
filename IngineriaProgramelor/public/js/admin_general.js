@@ -2401,6 +2401,17 @@
     }
   });
 
+  const btnInapoiPagina = document.getElementById("btn-inapoi-pagina");
+  if (btnInapoiPagina) {
+    btnInapoiPagina.addEventListener("click", () => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.assign(dataset.panouUrl || "/panou");
+      }
+    });
+  }
+
   // Inițializare la încărcarea paginii
   const hashInitial = window.location.hash.replace(/^#/, "");
   if (TABURI_VALIDE.includes(hashInitial)) {

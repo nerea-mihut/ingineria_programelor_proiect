@@ -17,8 +17,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Raportare defecțiune · M.E.S.H.</title>
 
-    <link rel="stylesheet" href="{{ asset('css/operator.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/operator.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=2">
     <script src="{{ asset('js/comun.js') }}" defer></script>
     <script src="{{ asset('js/operator.js') }}?v=1" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
@@ -29,13 +29,13 @@
     data-deconectare="{{ route('deconectare', [], false) }}">
 
     <header class="bara">
-        <div class="marca">
+        <a class="marca" href="{{ route('panou') }}">
             <span class="logo" aria-hidden="true">M</span>
             <div>
                 <strong>M.E.S.H.</strong>
                 <span>Mentenanță, Erori, Stocuri, Hală</span>
             </div>
-        </div>
+        </a>
 
         <nav class="legaturi-operator" aria-label="Navigare operator">
             <a href="{{ route('raportare-defectiune') }}" class="{{ request()->routeIs('raportare-defectiune') ? 'activ' : '' }}">Raportare defecțiune</a>

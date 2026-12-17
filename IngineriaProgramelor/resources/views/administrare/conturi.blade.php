@@ -8,29 +8,18 @@
 
     <title>Administrare conturi · M.E.S.H.</title>
 
-    <link rel="stylesheet" href="{{ asset('css/panou.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/panou.css') }}?v=2" />
     <link rel="stylesheet" href="{{ asset('css/administrare_conturi.css') }}?v=2" />
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=2" />
     <script src="{{ asset('js/comun.js') }}" defer></script>
+    <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
     <script src="{{ asset('js/administrare_conturi.js') }}?v=4" defer></script>
   </head>
 
   <body>
     <header class="topbar">
       <a class="brand" href="{{ route('panou') }}">
-        <span class="logo" aria-hidden="true">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-          >
-            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
-
-            <path d="M8 3v7h8V3M12 10v4M8 17h8"></path>
-          </svg>
-        </span>
+        <span class="logo" aria-hidden="true">M</span>
 
         <span class="brand-text">
           <strong>M.E.S.H.</strong>
@@ -38,9 +27,8 @@
         </span>
       </a>
 
-      <div class="topbar-actions">
-        <p class="who" id="who" hidden></p>
-
+      <!-- Deconectarea se face din meniul din stânga sus; butonul rămâne ascuns. -->
+      <div hidden>
         <button class="logout" id="logout" type="button">Deconectare</button>
       </div>
     </header>
@@ -57,7 +45,7 @@
         </div>
 
         <a class="button" href="{{ route('panou') }}">
-          Înapoi la pagina principală
+          ← Înapoi
         </a>
       </div>
 

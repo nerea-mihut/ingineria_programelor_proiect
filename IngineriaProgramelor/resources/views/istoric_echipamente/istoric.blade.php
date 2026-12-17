@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Istoric echipamente · M.E.S.H.</title>
-    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=5">
     <link rel="stylesheet" href="{{ asset('css/istoric-echipamente.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=2">
     <script src="{{ asset('js/istoric-echipamente.js') }}?v=1" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
@@ -19,13 +19,13 @@
     data-deconectare="{{ route('deconectare', [], false) }}">
 
     <header class="bara">
-        <div class="marca">
+        <a class="marca" href="{{ route('panou') }}">
             <span class="logo" aria-hidden="true">M</span>
             <div>
                 <strong>M.E.S.H.</strong>
                 <span>Mentenanță, Erori, Stocuri, Hală</span>
             </div>
-        </div>
+        </a>
 
         <div style="display:none" aria-hidden="true">
             <button type="button" id="btn-deconectare">Deconectare</button>
@@ -37,6 +37,9 @@
             <div>
                 <h1>Istoric echipamente</h1>
                 <p>Alege echipamentul (sau toate) și perioada. Apasă „Detalii" pentru cronologia unei sesizări și piesele folosite.</p>
+            </div>
+            <div class="butoane-titlu">
+                <a class="btn btn-secundar" href="{{ route('panou') }}">← Înapoi</a>
             </div>
         </section>
 

@@ -20,7 +20,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hala · M.E.S.H.</title>
-    <link rel="stylesheet" href="{{ asset('css/harta.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/harta.css') }}?v=6">
     <script src="{{ asset('js/harta.js') }}?v=5" defer></script>
 </head>
 <body>
