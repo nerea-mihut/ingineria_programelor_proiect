@@ -47,11 +47,14 @@ class TablouBordService
             $vechimeMaxP1 = max(array_column($p1Nepreluate, 'vechime_secunde'));
         }
 
+        $repaus = $this->numaraRepaus();
+
         $contorSesizari = [
             'deschise_total' => count($coadaOperativa),
             'nepreluate' => count(array_filter($coadaOperativa, fn (array $r) => $r['stadiu'] === 'nepreluata')),
             'in_lucru' => count(array_filter($coadaOperativa, fn (array $r) => $r['stadiu'] === 'in_lucru')),
             'in_asteptare' => count(array_filter($coadaOperativa, fn (array $r) => $r['stadiu'] === 'in_asteptare')),
+            'repaus' => $repaus,
             'p1_nepreluate' => count($p1Nepreluate),
             'vechime_max_p1_secunde' => $vechimeMaxP1,
         ];
@@ -72,6 +75,18 @@ class TablouBordService
             'distributie_hale' => $stareUtilaje['hale'],
             'evolutie_zilnica' => $evolutie,
         ];
+    }
+
+    // Intervenție finalizată, dar operatorul nu a confirmat încă reluarea (sesizare.reluata_la IS NULL).
+    private function numaraRepaus(): int
+    {
+        return DB::table('sesizare as s')
+            ->join('interventie as i', function ($join) {
+                $join->on('i.id_sesizare', '=', 's.id_sesizare')
+                    ->where('i.stare', 'finalizata');
+            })
+            ->whereNull('s.reluata_la')
+            ->count();
     }
 
     private function incarcaEchipamente(bool $areScos)
