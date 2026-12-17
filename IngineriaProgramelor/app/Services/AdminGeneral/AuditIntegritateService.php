@@ -332,7 +332,8 @@ class AuditIntegritateService
                     'stare_efectiva' => $stareEfectiva,
                     'solicitata_la' => $r->solicitata_la,
                     'procesata_la' => $r->procesata_la,
-                    'procesata_de' => $r->procesata_de_nume ?: '—',
+                    'procesata_de' => $r->procesata_de_nume
+                        ?: ($r->procesata_la !== null || $r->stare !== 'solicitata' ? 'automat' : '—'),
                     'expira_la' => $r->expira_la,
                     'folosita_la' => $r->folosita_la,
                 ];
@@ -562,7 +563,8 @@ class AuditIntegritateService
                     'sursa_eticheta' => 'Parole',
                     'severitate' => $r->stare === 'anulata' ? 'atentie' : 'info',
                     'eveniment' => "Resetare parolă #{$r->id_resetare} ({$r->stare})",
-                    'actor' => $r->adm_nume ?: $r->u_nume,
+                    'actor' => $r->adm_nume
+                        ?: ($r->procesata_la !== null || $r->stare !== 'solicitata' ? 'automat' : $r->u_nume),
                     'detalii' => "Cont țintă: {$r->u_nume} ({$r->u_email})",
                 ];
             }

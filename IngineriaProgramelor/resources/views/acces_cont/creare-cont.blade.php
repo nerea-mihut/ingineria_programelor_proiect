@@ -43,6 +43,7 @@
 
         <form
           data-kind="register"
+          data-email-domain="{{ $domeniuEmail }}"
           method="post"
           action="{{ url('creare-cont') }}"
         >
@@ -69,11 +70,16 @@
               id="email"
               name="email"
               type="email"
-              placeholder="nume@exemplu.ro"
-              autocomplete="email"
+              placeholder="{{ $domeniuEmail !== '' ? 'prenume.nume@' . $domeniuEmail : 'Se generează automat din nume' }}"
               maxlength="254"
+              readonly
+              aria-describedby="email-hint"
               required
             />
+
+            <p class="hint" id="email-hint">
+              Se generează automat din numele complet.
+            </p>
           </div>
 
           <div class="field">

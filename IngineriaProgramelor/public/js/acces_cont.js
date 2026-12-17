@@ -47,6 +47,45 @@ if (confirm) {
   confirm.addEventListener("input", match);
 }
 
+// Pagina „Creare cont”: previzualizare e-mail instituțional generat din numele complet.
+// Regula oficială rămâne pe server, în App\Services\EmailInstitutional.
+function genereazaEmailInstitutional(nume, domeniu) {
+  const dom = (domeniu || "").trim().toLowerCase().replace(/^@+/, "");
+  const text = (nume || "").trim();
+
+  if (!dom || !text) {
+    return "";
+  }
+
+  const local = text
+    .replace(/[łŁ]/g, "l")
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\s\-–—.]+/g, ".")
+    .replace(/[^a-z0-9.]/g, "")
+    .replace(/\.+/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+
+  return local ? `${local}@${dom}` : "";
+}
+
+if (form.dataset.kind === "register") {
+  const campNume = document.getElementById("name");
+  const campEmail = document.getElementById("email");
+  const domeniu = form.dataset.emailDomain || "";
+
+  if (campNume && campEmail) {
+    const actualizeazaEmail = () => {
+      campEmail.value = genereazaEmailInstitutional(campNume.value, domeniu);
+    };
+
+    campNume.addEventListener("input", actualizeazaEmail);
+    actualizeazaEmail();
+  }
+}
+
 // Trimite formularul către ruta din atributul „action” și întoarce răspunsul.
 async function trimiteFormularul() {
   let raspuns;

@@ -6,9 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Inventar · M.E.S.H.</title>
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=3">
-    <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/inventar-istoric.css') }}?v=5">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <script src="{{ asset('js/inventar.js') }}?v=8" defer></script>
+    <script src="{{ asset('js/inventar.js') }}?v=9" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
 @php
@@ -231,35 +231,48 @@
     </dialog>
 
     @unless($esteMecanic)
-    <!-- Istoric inventar + raport (pagina mare, butoane sus) -->
+    <!-- Istoric inventar + raport (acelasi template vizual ca Istoric echipamente) -->
     <dialog id="dlg-istoric" class="ecran-intreg">
-        <form id="form-istoric">
-            <div class="bara-istoric">
-                <button type="button" class="btn-mare btn-inapoi" data-inchide>← Înapoi</button>
-                <button type="button" class="btn-mare btn-raport" id="btn-raport">⬇ Descarcă raport</button>
-                <button type="button" class="btn-mare btn-filtre" id="btn-filtre" aria-expanded="false" aria-controls="panou-filtre">Filtre ▾</button>
+        <header class="bara">
+            <div class="marca">
+                <span class="logo" aria-hidden="true">M</span>
+                <div>
+                    <strong>M.E.S.H.</strong>
+                    <span>Mentenanță, Erori, Stocuri, Hală</span>
+                </div>
             </div>
+            <button type="button" class="btn btn-secundar" data-inchide>← Înapoi la inventar</button>
+        </header>
 
-            <div class="corp-istoric-ecran">
-                <h2 class="titlu-istoric">Istoric inventar</h2>
+        <div class="continut pagina-istoric">
+            <div class="istoric-cutie">
+                <section class="titlu-pagina">
+                    <div>
+                        <h2>Istoric inventar</h2>
+                        <p>Alege perioada, tipul de mișcare sau piesa. Exportul CSV folosește filtrele active.</p>
+                    </div>
+                </section>
 
-                <div class="perioade" role="group" aria-label="Perioadă">
+                <div class="perioade" role="group" aria-label="Perioadă rapidă">
                     <button type="button" class="chip activ" data-perioada="tot">Tot</button>
                     <button type="button" class="chip" data-perioada="0">Azi</button>
                     <button type="button" class="chip" data-perioada="6">7 zile</button>
                     <button type="button" class="chip" data-perioada="29">30 zile</button>
                 </div>
 
-                <div class="filtre-istoric" id="panou-filtre" hidden>
-                    <label class="camp">De la
+                <form class="filtre-istoric" id="form-istoric" autocomplete="off">
+                    <label class="camp">
+                        <span>De la</span>
                         <input name="de_la" type="date">
                     </label>
-                    <label class="camp">Până la
+                    <label class="camp">
+                        <span>Până la</span>
                         <input name="pana_la" type="date">
                     </label>
-                    <label class="camp">Tip mișcare
+                    <label class="camp">
+                        <span>Tip mișcare</span>
                         <select name="tip">
-                            <option value="">Toate</option>
+                            <option value="">Toate tipurile</option>
                             <option value="receptie">Recepție</option>
                             <option value="eliberare">Eliberare</option>
                             <option value="corectie">Corecție</option>
@@ -267,16 +280,35 @@
                             <option value="reintroducere">Reintroducere</option>
                         </select>
                     </label>
-                    <label class="camp">Cod sau denumire
-                        <input name="cautare" type="search" maxlength="100" autocomplete="off">
+                    <label class="camp">
+                        <span>Cod sau denumire</span>
+                        <input name="cautare" type="search" maxlength="100" placeholder="Caută piesă…" autocomplete="off">
                     </label>
+                    <div class="camp camp-actiune">
+                        <span>&nbsp;</span>
+                        <button type="button" class="btn btn-secundar" id="btn-raport">Export CSV</button>
+                    </div>
+                </form>
+
+                <div class="sumar-istoric-bara" id="sumar-istoric" role="status" aria-live="polite">
+                    <span class="sumar-item">
+                        <span class="sumar-eticheta">Total mișcări</span>
+                        <strong id="sumar-total">0</strong>
+                    </span>
+                    <span class="sumar-item">
+                        <span class="sumar-eticheta">Intrări</span>
+                        <strong class="plus" id="sumar-intrari">+0 buc.</strong>
+                    </span>
+                    <span class="sumar-item">
+                        <span class="sumar-eticheta">Ieșiri</span>
+                        <strong class="minus" id="sumar-iesiri">-0 buc.</strong>
+                    </span>
                 </div>
 
-                <p class="sumar-istoric" id="sumar-istoric" role="status"></p>
-                <p class="mesaj-form" id="mesaj-istoric" role="alert" hidden></p>
+                <p class="msg" id="mesaj-istoric" role="alert" hidden></p>
 
                 <div class="istoric-cadru">
-                    <table class="tabel">
+                    <table class="tabel-istoric">
                         <thead>
                             <tr>
                                 <th>Data și ora</th>
@@ -296,33 +328,52 @@
                     <p class="gol" id="gol-istoric" hidden>Nicio mișcare pentru filtrele alese.</p>
                 </div>
 
-                <div class="paginare">
-                    <button type="button" class="btn-mare" id="istoric-inapoi">◀ Mai noi</button>
-                    <button type="button" class="btn-mare" id="istoric-inainte">Mai vechi ▶</button>
-                </div>
+                <nav class="paginare" aria-label="Paginare istoric inventar">
+                    <button type="button" class="btn btn-secundar" id="istoric-inapoi">← Înapoi</button>
+                    <span id="istoric-pagina-info"></span>
+                    <button type="button" class="btn btn-secundar" id="istoric-inainte">Înainte →</button>
+                </nav>
             </div>
-        </form>
+        </div>
     </dialog>
     @endunless
 
     @if($esteMecanic)
     <!-- Istoricul personal al mecanicului: doar piesele scazute de el -->
     <dialog id="dlg-istoricul-meu" class="ecran-intreg">
-        <div class="dlg-istoric-corp">
-            <div class="bara-istoric">
-                <button type="button" class="btn-mare btn-inapoi" data-inchide>← Înapoi</button>
-                <input type="search" id="cautare-istoricul-meu" class="cautare-istoric" maxlength="100" autocomplete="off"
-                       placeholder="Caută după piesă, echipament sau motiv…" aria-label="Caută în istoricul meu">
+        <header class="bara">
+            <div class="marca">
+                <span class="logo" aria-hidden="true">M</span>
+                <div>
+                    <strong>M.E.S.H.</strong>
+                    <span>Mentenanță, Erori, Stocuri, Hală</span>
+                </div>
             </div>
+            <button type="button" class="btn btn-secundar" data-inchide>← Înapoi la inventar</button>
+        </header>
 
-            <div class="corp-istoric-ecran">
-                <h2 class="titlu-istoric">Istoricul meu · piese scăzute din stoc</h2>
+        <div class="continut pagina-istoric">
+            <div class="istoric-cutie">
+                <section class="titlu-pagina">
+                    <div>
+                        <h2>Istoricul meu</h2>
+                        <p>Piesele scăzute din stoc de tine, cu intervenția și motivul aferent.</p>
+                    </div>
+                </section>
 
-                <p class="sumar-istoric" id="sumar-istoricul-meu" role="status"></p>
-                <p class="mesaj-form" id="mesaj-istoricul-meu" role="alert" hidden></p>
+                <div class="filtre-istoric filtre-simplu">
+                    <label class="camp">
+                        <span>Căutare</span>
+                        <input type="search" id="cautare-istoricul-meu" maxlength="100" autocomplete="off"
+                               placeholder="Caută după piesă, echipament sau motiv…" aria-label="Caută în istoricul meu">
+                    </label>
+                </div>
+
+                <p class="sumar" id="sumar-istoricul-meu" role="status"></p>
+                <p class="msg" id="mesaj-istoricul-meu" role="alert" hidden></p>
 
                 <div class="istoric-cadru">
-                    <table class="tabel">
+                    <table class="tabel-istoric">
                         <thead>
                             <tr>
                                 <th>Data și ora</th>
@@ -341,10 +392,11 @@
                     <p class="gol" id="gol-istoricul-meu" hidden>Nu ai înregistrat încă scăderi din stoc.</p>
                 </div>
 
-                <div class="paginare">
-                    <button type="button" class="btn-mare" id="istoricul-meu-inapoi">◀ Mai noi</button>
-                    <button type="button" class="btn-mare" id="istoricul-meu-inainte">Mai vechi ▶</button>
-                </div>
+                <nav class="paginare" aria-label="Paginare istoricul meu">
+                    <button type="button" class="btn btn-secundar" id="istoricul-meu-inapoi">← Înapoi</button>
+                    <span id="istoricul-meu-pagina-info"></span>
+                    <button type="button" class="btn btn-secundar" id="istoricul-meu-inainte">Înainte →</button>
+                </nav>
             </div>
         </div>
     </dialog>

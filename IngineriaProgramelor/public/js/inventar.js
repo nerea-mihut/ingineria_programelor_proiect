@@ -540,12 +540,13 @@ const formIstoric = document.getElementById("form-istoric");
 const corpIstoric = document.getElementById("corp-istoric");
 const golIstoric = document.getElementById("gol-istoric");
 const mesajIstoric = document.getElementById("mesaj-istoric");
-const sumarIstoric = document.getElementById("sumar-istoric");
+const sumarTotal = document.getElementById("sumar-total");
+const sumarIntrari = document.getElementById("sumar-intrari");
+const sumarIesiri = document.getElementById("sumar-iesiri");
 const btnInapoi = document.getElementById("istoric-inapoi");
 const btnInainte = document.getElementById("istoric-inainte");
-const btnFiltre = document.getElementById("btn-filtre");
+const infoPaginaIstoric = document.getElementById("istoric-pagina-info");
 const btnRaport = document.getElementById("btn-raport");
-const panouFiltre = document.getElementById("panou-filtre");
 const chipuri = [...document.querySelectorAll("[data-perioada]")];
 
 const ETICHETE_TIP = {
@@ -592,20 +593,24 @@ function randIstoric(r) {
     const legatura = r.interventie !== null
         ? "#" + r.interventie + (r.echipament ? " · " + r.echipament : "")
         : "—";
+    const claseRand = ["tip-rand-" + r.tip];
+    if (r.arhivat) {
+        claseRand.push("arhivat");
+    }
 
     return el(
         "tr",
-        { clasa: r.arhivat ? "arhivat" : "" },
-        celula("Data", { text: String(r.moment).slice(0, 16).replace("T", " ") }),
+        { clasa: claseRand.join(" ") },
+        celula("Data și ora", { text: String(r.moment).slice(0, 16).replace("T", " ") }),
         celula("Tip", {}, el("span", { clasa: "eticheta tip-" + r.tip, text: ETICHETE_TIP[r.tip] ?? r.tip })),
-        celula("Cod", { clasa: "cod", text: r.cod }, r.arhivat ? el("small", { clasa: "mic-arhivat", text: " arhivată" }) : null),
-        celula("Piesă", { text: r.denumire }),
+        celula("Cod", { clasa: "cod", text: r.cod }, r.arhivat ? el("small", { clasa: "mic-arhivat", text: "arhivată" }) : null),
+        celula("Denumire", { text: r.denumire }),
         celula("Amplasare", { text: r.hala + " · " + r.rotomat + " / " + r.raft }),
         celula("Stare", { text: etichetaStare(r.stare) }),
         celula("Variație", { clasa: "nr " + (r.variatie > 0 ? "plus" : "minus"), text: (r.variatie > 0 ? "+" : "") + r.variatie }),
         celula("Motiv", { text: r.motiv }),
         celula("Utilizator", { text: r.utilizator }),
-        celula("Intervenție", { text: legatura })
+        celula("Intervenție / echipament", { text: legatura })
     );
 }
 
@@ -627,14 +632,25 @@ async function incarcaIstoric(pagina = 1) {
 
         const pagini = Math.max(1, Math.ceil(raspuns.total / raspuns.pe_pagina));
 
-        sumarIstoric.textContent =
-            raspuns.total + " mișcări · intrate " + raspuns.intrari + " buc. · ieșite " + raspuns.iesiri +
-            " buc. · pagina " + raspuns.pagina + " din " + pagini;
+        if (sumarTotal) {
+            sumarTotal.textContent = String(raspuns.total);
+        }
+        if (sumarIntrari) {
+            sumarIntrari.textContent = "+" + raspuns.intrari + " buc.";
+        }
+        if (sumarIesiri) {
+            sumarIesiri.textContent = "-" + raspuns.iesiri + " buc.";
+        }
+        if (infoPaginaIstoric) {
+            infoPaginaIstoric.textContent = "Pagina " + raspuns.pagina + " din " + pagini;
+        }
 
         btnInapoi.disabled = raspuns.pagina <= 1;
         btnInainte.disabled = raspuns.pagina >= pagini;
     } catch (eroare) {
-        mesajForm(mesajIstoric, eroare.message, "eroare");
+        mesajIstoric.textContent = eroare.message;
+        mesajIstoric.className = "msg eroare";
+        mesajIstoric.hidden = false;
     }
 }
 
@@ -670,12 +686,6 @@ if (poateIstoric && btnIstoric && dlgIstoric && formIstoric) {
         });
     });
 
-    btnFiltre.addEventListener("click", () => {
-        panouFiltre.hidden = !panouFiltre.hidden;
-        btnFiltre.setAttribute("aria-expanded", String(!panouFiltre.hidden));
-        btnFiltre.textContent = panouFiltre.hidden ? "Filtre ▾" : "Filtre ▴";
-    });
-
     ["de_la", "pana_la"].forEach((nume) => {
         formIstoric.elements[nume].addEventListener("change", () => {
             marcheazaChip(null);
@@ -703,7 +713,7 @@ if (poateIstoric && btnIstoric && dlgIstoric && formIstoric) {
 
         btnRaport.textContent = "Se descarcă…";
         setTimeout(() => {
-            btnRaport.textContent = "⬇ Descarcă raport";
+            btnRaport.textContent = "Export CSV";
         }, 2500);
     });
 }
@@ -721,6 +731,7 @@ if (btnIstoriculMeu && dlgIstoriculMeu && rute.istoriculMeu) {
     const cautareIstoriculMeu = document.getElementById("cautare-istoricul-meu");
     const btnMeuInapoi = document.getElementById("istoricul-meu-inapoi");
     const btnMeuInainte = document.getElementById("istoricul-meu-inainte");
+    const infoPaginaMeu = document.getElementById("istoricul-meu-pagina-info");
     const stareIstoriculMeu = { pagina: 1 };
 
     function descriereInterventie(r) {
@@ -749,12 +760,17 @@ if (btnIstoriculMeu && dlgIstoriculMeu && rute.istoriculMeu) {
     }
 
     function randIstoriculMeu(r) {
+        const claseRand = ["tip-rand-" + r.tip];
+        if (r.arhivat) {
+            claseRand.push("arhivat");
+        }
+
         return el(
             "tr",
-            { clasa: r.arhivat ? "arhivat" : "" },
-            celula("Data", { text: String(r.moment).slice(0, 16).replace("T", " ") }),
+            { clasa: claseRand.join(" ") },
+            celula("Data și ora", { text: String(r.moment).slice(0, 16).replace("T", " ") }),
             celula("Tip", {}, el("span", { clasa: "eticheta tip-" + r.tip, text: ETICHETE_TIP[r.tip] ?? r.tip })),
-            celula("Cod", { clasa: "cod", text: r.cod }, r.arhivat ? el("small", { clasa: "mic-arhivat", text: " arhivată" }) : null),
+            celula("Cod", { clasa: "cod", text: r.cod }, r.arhivat ? el("small", { clasa: "mic-arhivat", text: "arhivată" }) : null),
             celula("Denumire", { text: r.denumire }),
             celula("Amplasare", { text: r.hala + " · " + r.rotomat + " / " + r.raft }),
             celula("Stare", { text: etichetaStare(r.stare) }),
@@ -786,13 +802,18 @@ if (btnIstoriculMeu && dlgIstoriculMeu && rute.istoriculMeu) {
             const pagini = Math.max(1, Math.ceil(raspuns.total / raspuns.pe_pagina));
 
             sumarIstoriculMeu.textContent =
-                raspuns.total + " mișcări · " + raspuns.bucati +
-                " buc. scăzute · pagina " + raspuns.pagina + " din " + pagini;
+                raspuns.total + " mișcări · " + raspuns.bucati + " buc. scăzute";
+
+            if (infoPaginaMeu) {
+                infoPaginaMeu.textContent = "Pagina " + raspuns.pagina + " din " + pagini;
+            }
 
             btnMeuInapoi.disabled = raspuns.pagina <= 1;
             btnMeuInainte.disabled = raspuns.pagina >= pagini;
         } catch (eroare) {
-            mesajForm(mesajIstoriculMeu, eroare.message, "eroare");
+            mesajIstoriculMeu.textContent = eroare.message;
+            mesajIstoriculMeu.className = "msg eroare";
+            mesajIstoriculMeu.hidden = false;
         }
     }
 

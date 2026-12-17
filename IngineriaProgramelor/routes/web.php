@@ -58,10 +58,10 @@ Route::middleware(['autentificat', 'rol:administrator_general'])->group(function
     Route::get('/administrare-conturi-date', [AdministrareConturiController::class, 'date']);
     Route::post('/aprobare-cerere-cont', [AdministrareConturiController::class, 'aprobaCerereCont']);
     Route::post('/respingere-cerere-cont', [AdministrareConturiController::class, 'respingeCerereCont']);
+    Route::post('/creare-cont-direct', [AdministrareConturiController::class, 'creeazaContDirect']);
     Route::post('/actualizare-cont', [AdministrareConturiController::class, 'actualizeazaCont']);
     Route::post('/stare-cont', [AdministrareConturiController::class, 'schimbaStareCont']);
     Route::post('/generare-link-resetare', [AdministrareConturiController::class, 'genereazaLinkResetare']);
-    Route::post('/respingere-cerere-resetare', [AdministrareConturiController::class, 'respingeCerereResetare']);
 });
 
 
