@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Istoric echipamente · M.E.S.H.</title>
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/istoric-echipamente.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/istoric-echipamente.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
     <script src="{{ asset('js/istoric-echipamente.js') }}?v=1" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>

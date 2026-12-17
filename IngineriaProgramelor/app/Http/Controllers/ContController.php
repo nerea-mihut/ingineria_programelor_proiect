@@ -3,26 +3,32 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\VerificaAutentificarea;
+use App\Mail\LinkResetareParola;
 use App\Models\CerereCont;
 use App\Models\IncercareAcces;
 use App\Models\ResetareParola;
 use App\Models\User;
+use App\Services\EmailInstitutional;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 // CONTROLLER: cererea de cont, parola uitata si schimbarea parolei.
 class ContController extends Controller
 {
-    private const MESAJ_LINK_NEVALID = 'Linkul nu este valid sau a expirat. Cere administratorului unul nou.';
+    private const MESAJ_LINK_NEVALID = 'Linkul nu este valid sau a expirat. Solicită unul nou.';
 
     // ----- Creare cont -----
 
     public function afiseazaCreareCont(): View
     {
-        return view('acces_cont.creare-cont');
+        return view('acces_cont.creare-cont', [
+            'domeniuEmail' => EmailInstitutional::domeniu(),
+        ]);
     }
 
     // Formularul "Creare cont" nu creeaza direct un cont, ci o cerere.
@@ -30,15 +36,17 @@ class ContController extends Controller
     public function solicitaCont(Request $request): JsonResponse
     {
         $nume = (string) preg_replace('/\s+/u', ' ', $this->camp($request, 'name'));
-        $email = strtolower($this->camp($request, 'email'));
         $parola = $this->campParola($request, 'password');
 
         if (preg_match('/^\p{L}[\p{L}\p{M} .\'’-]{1,119}$/u', $nume) !== 1) {
             return $this->raspundeEroare(422, 'Scrie numele complet, folosind doar litere, spații și cratime.');
         }
 
-        if (!$this->emailValid($email)) {
-            return $this->raspundeEroare(422, 'Scrie o adresă de e-mail validă.');
+        // Serverul decide adresa: ignoram e-mailul trimis de browser si il generam din nume.
+        $email = EmailInstitutional::genereazaDinNume($nume);
+
+        if ($email === null || !$this->emailValid($email)) {
+            return $this->raspundeEroare(422, 'Nu s-a putut genera adresa de e-mail instituțională. Verifică numele complet.');
         }
 
         $eroareParola = $this->eroareParolaNoua($parola, $this->campParola($request, 'confirm'), $email);
@@ -71,16 +79,18 @@ class ContController extends Controller
 
     public function afiseazaRecuperareParola(): View
     {
-        return view('acces_cont.recuperare-parola');
+        return view('acces_cont.recuperare-parola', [
+            'domeniuEmail' => EmailInstitutional::domeniu(),
+        ]);
     }
 
-    // Cererea ajunge la administratorul general, care genereaza un link de resetare.
+    // Genereaza automat un link de resetare si il trimite pe e-mail, fara aprobarea administratorului.
     public function solicitaResetare(Request $request): JsonResponse
     {
         $email = strtolower($this->camp($request, 'email'));
 
-        if (!$this->emailValid($email)) {
-            return $this->raspundeEroare(422, 'Scrie o adresă de e-mail validă.');
+        if (!EmailInstitutional::esteInstitutional($email)) {
+            return $this->raspundeEroare(422, 'Adresă de e-mail invalidă. Folosește adresa instituțională.');
         }
 
         if (!$this->cererePermisa($request, IncercareAcces::CERERE_RESETARE, $email)) {
@@ -89,23 +99,36 @@ class ContController extends Controller
 
         $utilizator = User::gasesteDupaEmail($email);
 
-        if (
-            $utilizator !== null
-            && $utilizator->esteActiv()
-            && !ResetareParola::areCerereDeschisa((int) $utilizator->id_utilizator)
-        ) {
-            ResetareParola::creeazaCerere((int) $utilizator->id_utilizator);
+        if ($utilizator !== null && $utilizator->esteActiv()) {
+            $cod = bin2hex(random_bytes(32));
+            $codHash = ResetareParola::amprentaCodului($cod);
+            $minute = (int) $this->setari()['minute_valabilitate_link'];
+            $link = route('parola-noua', ['cod' => $cod]);
+
+            try {
+                DB::transaction(function () use ($utilizator, $codHash, $minute, $link) {
+                    $idUtilizator = (int) $utilizator->id_utilizator;
+                    ResetareParola::anuleazaDeschise($idUtilizator);
+                    ResetareParola::creeazaCuLink($idUtilizator, $codHash, null, $minute);
+
+                    Mail::to($utilizator->email)->send(
+                        new LinkResetareParola($utilizator->nume_complet, $link, $minute)
+                    );
+                });
+            } catch (Throwable $e) {
+                // Daca trimiterea esueaza, tranzactia face rollback (nu ramane link valid in DB).
+                report($e);
+            }
         }
 
-        // Acelasi raspuns si cand adresa nu are cont.
+        // Acelasi raspuns indiferent daca adresa are sau nu cont activ.
         return response()->json([
             'succes' => true,
-            'mesaj' => 'Dacă adresa are un cont activ, cererea a ajuns la administrator. '
-                . 'Vei primi de la el un link pentru o parolă nouă.',
+            'mesaj' => 'Dacă adresa are un cont activ, ai primit un e-mail cu linkul de resetare.',
         ]);
     }
 
-    // ----- Parola noua, cu linkul primit de la administrator -----
+    // ----- Parola noua, cu linkul primit pe e-mail -----
 
     public function afiseazaParolaNoua(): Response
     {

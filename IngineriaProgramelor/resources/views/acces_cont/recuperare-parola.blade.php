@@ -40,8 +40,7 @@
         <h1 id="recovery-title">Ai uitat parola?</h1>
 
         <p class="subtitle">
-          Recuperare acces. Administratorul îți va da un link pentru o parolă
-          nouă.
+          Recuperare acces. Vei primi pe e-mail un link pentru o parolă nouă.
         </p>
 
         <form
@@ -57,7 +56,7 @@
               id="email"
               name="email"
               type="email"
-              placeholder="nume@exemplu.ro"
+              placeholder="{{ $domeniuEmail !== '' ? 'nume@' . $domeniuEmail : 'Adresă instituțională' }}"
               autocomplete="email"
               maxlength="254"
               required

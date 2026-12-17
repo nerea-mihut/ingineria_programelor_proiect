@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
     <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=4" />
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/admin_general.js') }}?v=5" defer></script>
+    <script src="{{ asset('js/admin_general.js') }}?v=6" defer></script>
   </head>
 
   <body
@@ -73,20 +73,6 @@
             Supraveghere operațională cross-departament, rapoarte filtrate de inventar, praguri minime,
             analiză downtime, audit de securitate și export configurabil.
           </p>
-        </div>
-
-        <div class="ca-live-bar">
-          <div class="ca-status-chip" id="live-status" role="status" aria-live="polite">
-            <span class="ca-dot-live" id="live-dot" aria-hidden="true"></span>
-            <span id="live-text">Se încarcă datele live…</span>
-          </div>
-          <label class="ca-toggle" title="Reîmprospătează automat datele la fiecare 30 de secunde">
-            <input type="checkbox" id="toggle-auto" checked />
-            <span>Auto 30s</span>
-          </label>
-          <button type="button" class="ca-btn ca-btn-primar" id="btn-reincarca">
-            Reîncarcă
-          </button>
         </div>
       </section>
 

@@ -28,13 +28,16 @@
 
   const TABURI_VALIDE = ["tablou", "inventar", "praguri", "mentenanta", "audit", "export"];
 
+  const INTERVAL_POLLING_MS = 5000;
+
   const stare = {
     tabActiv: "tablou",
     zileGrafic: 14,
     filtruCoada: "toate",
     cautareCoada: "",
-    autoRefresh: true,
     timer: null,
+    pollingInCurs: false,
+    tablouInCurs: false,
     dateTablou: null,
 
     // Etapa 2 — Tab 2
@@ -62,10 +65,6 @@
   };
 
   // Elemente DOM comune
-  const liveDot = document.getElementById("live-dot");
-  const liveText = document.getElementById("live-text");
-  const toggleAuto = document.getElementById("toggle-auto");
-  const btnReincarca = document.getElementById("btn-reincarca");
   const tablouEroare = document.getElementById("tablou-eroare");
   const tooltip = document.getElementById("ca-tooltip");
   const toast = document.getElementById("ca-toast");
@@ -286,7 +285,11 @@
   // =========================================================================
 
   async function incarcaTablou() {
-    btnReincarca.disabled = true;
+    if (stare.tablouInCurs) {
+      return;
+    }
+
+    stare.tablouInCurs = true;
     tablouEroare.hidden = true;
 
     try {
@@ -295,16 +298,11 @@
 
       stare.dateTablou = date;
       randeazaTablou(date);
-
-      liveDot.className = "ca-dot-live" + (stare.autoRefresh ? "" : " pauza");
-      liveText.textContent = `Actualizat la ${date.actualizat_la} (${date.data_curenta})`;
     } catch (err) {
-      liveDot.className = "ca-dot-live eroare";
-      liveText.textContent = "Eroare la actualizare";
       tablouEroare.textContent = err.message || "Eroare neașteptată la încărcarea datelor.";
       tablouEroare.hidden = false;
     } finally {
-      btnReincarca.disabled = false;
+      stare.tablouInCurs = false;
     }
   }
 
@@ -866,9 +864,11 @@
     return params;
   }
 
-  async function incarcaInventar(pagina = 1) {
+  async function incarcaInventar(pagina = 1, silent = false) {
     const btnAplica = document.getElementById("btn-inv-aplica");
-    btnAplica.disabled = true;
+    if (!silent) {
+      btnAplica.disabled = true;
+    }
     invEroare.hidden = true;
     stare.inventarPagina = pagina;
 
@@ -883,7 +883,9 @@
       invEroare.textContent = err.message || "Raportul de inventar nu a putut fi încărcat.";
       invEroare.hidden = false;
     } finally {
-      btnAplica.disabled = false;
+      if (!silent) {
+        btnAplica.disabled = false;
+      }
     }
   }
 
@@ -1622,9 +1624,11 @@
     return params;
   }
 
-  async function incarcaMentenanta() {
+  async function incarcaMentenanta(silent = false) {
     const btn = document.getElementById("btn-ment-aplica");
-    btn.disabled = true;
+    if (!silent) {
+      btn.disabled = true;
+    }
     mentEroare.hidden = true;
 
     try {
@@ -1637,7 +1641,9 @@
       mentEroare.textContent = err.message || "Analiza de mentenanță nu a putut fi încărcată.";
       mentEroare.hidden = false;
     } finally {
-      btn.disabled = false;
+      if (!silent) {
+        btn.disabled = false;
+      }
     }
   }
 
@@ -2164,9 +2170,11 @@
     return params;
   }
 
-  async function incarcaAudit() {
+  async function incarcaAudit(silent = false) {
     const btn = document.getElementById("btn-audit-aplica");
-    btn.disabled = true;
+    if (!silent) {
+      btn.disabled = true;
+    }
     auditEroare.hidden = true;
 
     try {
@@ -2179,7 +2187,9 @@
       auditEroare.textContent = err.message || "Datele de audit și securitate nu au putut fi încărcate.";
       auditEroare.hidden = false;
     } finally {
-      btn.disabled = false;
+      if (!silent) {
+        btn.disabled = false;
+      }
     }
   }
 
@@ -3024,37 +3034,57 @@
     randeazaCoada();
   });
 
-  btnReincarca.addEventListener("click", () => {
-    if (stare.tabActiv === "inventar") {
-      incarcaInventar(stare.inventarPagina);
-    } else if (stare.tabActiv === "praguri") {
-      incarcaPraguri();
-    } else if (stare.tabActiv === "mentenanta") {
-      incarcaMentenanta();
-    } else if (stare.tabActiv === "audit") {
-      incarcaAudit();
-    } else if (stare.tabActiv === "export") {
-      previzualizeazaExport();
-    } else {
-      incarcaTablou();
+  function editeazaInPanel(idPanel) {
+    const panel = document.getElementById(idPanel);
+    const activ = document.activeElement;
+    if (!panel || !activ || !panel.contains(activ)) {
+      return false;
     }
-  });
+    const tag = activ.tagName;
+    return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
+  }
 
-  function configureazaPolling() {
-    clearInterval(stare.timer);
-    if (stare.autoRefresh) {
-      stare.timer = setInterval(() => {
-        if (!document.hidden && stare.tabActiv === "tablou") {
-          incarcaTablou();
-        }
-      }, 30000);
+  async function actualizeazaInFundal() {
+    if (stare.pollingInCurs || document.hidden) {
+      return;
+    }
+
+    stare.pollingInCurs = true;
+
+    try {
+      if (stare.tabActiv === "tablou") {
+        await incarcaTablou();
+      } else if (stare.tabActiv === "inventar" && stare.inventarIncarcat && !editeazaInPanel("panel-inventar")) {
+        await incarcaInventar(stare.inventarPagina, true);
+      } else if (
+        stare.tabActiv === "praguri" &&
+        stare.praguriIncarcate &&
+        stare.modificariPraguri.size === 0 &&
+        !editeazaInPanel("panel-praguri")
+      ) {
+        await incarcaPraguri();
+      } else if (stare.tabActiv === "mentenanta" && stare.mentenantaIncarcata && !editeazaInPanel("panel-mentenanta")) {
+        await incarcaMentenanta(true);
+      } else if (stare.tabActiv === "audit" && stare.auditIncarcat && !editeazaInPanel("panel-audit")) {
+        await incarcaAudit(true);
+      }
+    } finally {
+      stare.pollingInCurs = false;
     }
   }
 
-  toggleAuto.addEventListener("change", () => {
-    stare.autoRefresh = toggleAuto.checked;
-    liveDot.className = "ca-dot-live" + (stare.autoRefresh ? "" : " pauza");
-    configureazaPolling();
+  function programeazaPolling() {
+    clearTimeout(stare.timer);
+    stare.timer = setTimeout(async () => {
+      await actualizeazaInFundal();
+      programeazaPolling();
+    }, INTERVAL_POLLING_MS);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      actualizeazaInFundal();
+    }
   });
 
   // Inițializare la încărcarea paginii
@@ -3063,6 +3093,5 @@
     activeazaTab(hashInitial, false);
   }
 
-  incarcaTablou();
-  configureazaPolling();
+  incarcaTablou().finally(programeazaPolling);
 })();
