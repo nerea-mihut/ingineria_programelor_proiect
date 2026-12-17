@@ -11,6 +11,7 @@ use App\Http\Controllers\PanouController;
 use App\Http\Controllers\OperatorController;
 use App\Http\Controllers\SesizariController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 
 
 // Rutele aplicatiei M.E.S.H.
@@ -42,6 +43,12 @@ Route::middleware('autentificat')->group(function () {
     Route::post('/deconectare', [AutentificareController::class, 'deconecteaza'])->name('deconectare');
     Route::get('/schimbare-parola', [ContController::class, 'afiseazaSchimbareParola'])->name('schimbare-parola');
     Route::post('/schimbare-parola', [ContController::class, 'schimbaParola']);
+    Route::get('/logout', function (Request $request) {
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    })->name('logout');
 });
 
 
