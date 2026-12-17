@@ -15,6 +15,7 @@ class Sesizare extends Model
         'id_operator',
         'descriere_problema',
         'raportata_la',
+        'reluata_la',
     ];
 
     public function echipament(): BelongsTo
