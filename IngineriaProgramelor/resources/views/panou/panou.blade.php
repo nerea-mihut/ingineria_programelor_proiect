@@ -47,8 +47,8 @@
       </div>
     </header>
 
-    <main class="content">
-      <section class="card" aria-labelledby="modules-title">
+    <main class="content centered">
+      <section class="card panou" aria-labelledby="modules-title">
         <ul class="modules" id="modules"></ul>
       </section>
 
