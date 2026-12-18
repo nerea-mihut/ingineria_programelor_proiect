@@ -23,10 +23,7 @@
     <script src="{{ asset('js/operator.js') }}?v=1" defer></script>
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
-<body
-    data-raporteaza="{{ route('operator-raporteaza', [], false) }}"
-    data-login="{{ route('login', [], false) }}"
-    data-deconectare="{{ route('deconectare', [], false) }}">
+<body>
 
     <header class="bara">
         <div class="marca">
@@ -41,9 +38,6 @@
             <a href="{{ route('raportare-defectiune') }}" class="{{ request()->routeIs('raportare-defectiune') ? 'activ' : '' }}">Raportare defecțiune</a>
             <a href="{{ route('operator.reluare.index') }}" class="{{ request()->routeIs('operator.reluare.*') ? 'activ' : '' }}">Reluarea activității</a>
         </nav>
-
-        <!-- Deconectarea se face din meniul din stânga sus; butonul rămâne ascuns. -->
-        <button type="button" id="btn-deconectare" hidden>Deconectare</button>
     </header>
 
     <main class="continut">
