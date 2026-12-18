@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
-    <title>Centru de Comandă &amp; Audit · M.E.S.H.</title>
+    <title>Centru de Comandă · M.E.S.H.</title>
 
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1" />
-    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=4" />
+    <link rel="stylesheet" href="{{ asset('css/admin_general.css') }}?v=5" />
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/admin_general.js') }}?v=5" defer></script>
+    <script src="{{ asset('js/admin_general.js') }}?v=7" defer></script>
   </head>
 
   <body
@@ -21,8 +21,6 @@
     data-praguri-export-url="{{ route('centru-admin.praguri-export', [], false) }}"
     data-mentenanta-url="{{ route('centru-admin.mentenanta-date', [], false) }}"
     data-mentenanta-export-url="{{ route('centru-admin.mentenanta-export', [], false) }}"
-    data-audit-url="{{ route('centru-admin.audit-date', [], false) }}"
-    data-audit-export-url="{{ route('centru-admin.audit-export', [], false) }}"
     data-export-config-url="{{ route('centru-admin.export-config', [], false) }}"
     data-export-preview-url="{{ route('centru-admin.export-previzualizare', [], false) }}"
     data-export-descarca-url="{{ route('centru-admin.export-descarca', [], false) }}"
@@ -54,13 +52,8 @@
       <div class="topbar-actions">
         <a class="ca-btn ca-btn-harta" href="{{ route('harta') }}" target="_blank" rel="noopener">
           <span class="ca-dot-live" aria-hidden="true"></span>
-          Harta live hală
+          Hartă live
         </a>
-        <a class="ca-btn" href="{{ route('panou') }}">Înapoi la panou</a>
-        <div class="ca-user-pill" title="{{ $utilizator['email'] ?? '' }}">
-          <strong>{{ $utilizator['nume'] ?? 'Administrator general' }}</strong>
-          <span>Administrator general</span>
-        </div>
       </div>
     </header>
 
@@ -68,25 +61,11 @@
       <section class="ca-hero">
         <div>
           <span class="ca-eyebrow">Modul dedicat · Administrator General</span>
-          <h1>Centru de Comandă, Raportare &amp; Audit</h1>
+          <h1>Centru de Comandă &amp; Raportare</h1>
           <p class="ca-subtitle">
             Supraveghere operațională cross-departament, rapoarte filtrate de inventar, praguri minime,
-            analiză downtime, audit de securitate și export configurabil.
+            analiză downtime și export configurabil.
           </p>
-        </div>
-
-        <div class="ca-live-bar">
-          <div class="ca-status-chip" id="live-status" role="status" aria-live="polite">
-            <span class="ca-dot-live" id="live-dot" aria-hidden="true"></span>
-            <span id="live-text">Se încarcă datele live…</span>
-          </div>
-          <label class="ca-toggle" title="Reîmprospătează automat datele la fiecare 30 de secunde">
-            <input type="checkbox" id="toggle-auto" checked />
-            <span>Auto 30s</span>
-          </label>
-          <button type="button" class="ca-btn ca-btn-primar" id="btn-reincarca">
-            Reîncarcă
-          </button>
         </div>
       </section>
 
@@ -101,7 +80,6 @@
           aria-controls="panel-tablou"
         >
           <span>1. Tablou de Bord &amp; Live</span>
-          <span class="ca-tab-badge" id="badge-tab-tablou" hidden>0</span>
         </button>
 
         <button
@@ -144,24 +122,12 @@
           type="button"
           class="ca-tab"
           role="tab"
-          id="tab-btn-audit"
-          data-tab="audit"
-          aria-selected="false"
-          aria-controls="panel-audit"
-        >
-          <span>5. Audit &amp; Securitate</span>
-        </button>
-
-        <button
-          type="button"
-          class="ca-tab"
-          role="tab"
           id="tab-btn-export"
           data-tab="export"
           aria-selected="false"
           aria-controls="panel-export"
         >
-          <span>6. Export Configurabil</span>
+          <span>5. Export Configurabil</span>
           <span class="ca-tab-tag">CSV/PDF</span>
         </button>
       </nav>
@@ -177,105 +143,51 @@
       >
         <div class="ca-eroare" id="tablou-eroare" role="alert" hidden></div>
 
-        <!-- 6 Carduri KPI -->
-        <div class="ca-kpi-grid" aria-label="Indicatori cheie de performanță">
+        <!-- 4 Carduri KPI -->
+        <div class="ca-kpi-grid ca-kpi-4" aria-label="Indicatori cheie de performanță">
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Disponibilitate hală</span>
-              <span class="ca-chip ca-chip-verde" id="kpi-disp-badge">—</span>
+              <span class="ca-kpi-label">Echipamente</span>
             </div>
             <div class="ca-kpi-valoare" id="kpi-disp-val">—</div>
             <p class="ca-kpi-sub" id="kpi-disp-sub">Se încarcă echipamentele…</p>
-            <div class="ca-kpi-pills" id="kpi-disp-pills"></div>
           </article>
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
               <span class="ca-kpi-label">Sesizări deschise</span>
-              <span class="ca-chip" id="kpi-p1-badge">P1: —</span>
             </div>
             <div class="ca-kpi-valoare" id="kpi-sesizari-val">—</div>
-            <p class="ca-kpi-sub" id="kpi-sesizari-sub">—</p>
-            <div class="ca-kpi-pills" id="kpi-sesizari-pills"></div>
+            <div class="ca-kpi-stats" id="kpi-sesizari-stats">
+              <span>Nepreluate: <strong id="kpi-ses-nepreluate">0</strong></span>
+              <span>În lucru: <strong id="kpi-ses-in-lucru">0</strong></span>
+              <span>În așteptare: <strong id="kpi-ses-in-asteptare">0</strong></span>
+              <span>Repaus: <strong id="kpi-ses-repaus">0</strong></span>
+            </div>
           </article>
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
               <span class="ca-kpi-label">Alerte stoc</span>
-              <span class="ca-chip" id="kpi-stoc-badge">—</span>
             </div>
-            <div class="ca-kpi-valoare" id="kpi-stoc-val">—</div>
+            <div class="ca-kpi-valoare">
+              <span id="kpi-stoc-val">—</span>
+              <span class="ca-kpi-unit" id="kpi-stoc-unit"></span>
+            </div>
             <p class="ca-kpi-sub" id="kpi-stoc-sub">—</p>
-            <div class="ca-kpi-pills" id="kpi-stoc-pills"></div>
           </article>
 
           <article class="ca-kpi-card">
             <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Conturi &amp; Securitate</span>
-              <span class="ca-chip" id="kpi-sec-badge">—</span>
+              <span class="ca-kpi-label">Conturi</span>
             </div>
-            <div class="ca-kpi-valoare" id="kpi-sec-val">—</div>
-            <p class="ca-kpi-sub" id="kpi-sec-sub">—</p>
-            <div class="ca-kpi-pills" id="kpi-sec-pills"></div>
-          </article>
-
-          <article class="ca-kpi-card">
-            <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Downtime (30 zile)</span>
-              <span class="ca-chip" id="kpi-down-badge">—</span>
+            <div class="ca-kpi-valoare">
+              <span id="kpi-conturi-val">—</span>
+              <span class="ca-kpi-unit" id="kpi-conturi-unit"></span>
             </div>
-            <div class="ca-kpi-valoare" id="kpi-down-val">—</div>
-            <p class="ca-kpi-sub" id="kpi-down-sub">—</p>
-          </article>
-
-          <article class="ca-kpi-card">
-            <div class="ca-kpi-head">
-              <span class="ca-kpi-label">MTTR / MTTA (30 zile)</span>
-              <span class="ca-chip ca-chip-neutru" id="kpi-mttr-badge">—</span>
-            </div>
-            <div class="ca-kpi-valoare" id="kpi-mttr-val">—</div>
-            <p class="ca-kpi-sub" id="kpi-mttr-sub">—</p>
+            <p class="ca-kpi-sub" id="kpi-conturi-sub">—</p>
           </article>
         </div>
-
-        <!-- Alertă C-27: Reparație finalizată, dar producția nu a fost reluată -->
-        <section class="ca-card ca-c27-card" id="bloc-alerte-c27" aria-labelledby="titlu-c27">
-          <div class="ca-card-head">
-            <div>
-              <h2 id="titlu-c27">
-                Reparații finalizate fără reluare producție
-                <span class="ca-count-badge" id="c27-count">0</span>
-              </h2>
-              <p class="ca-card-note">
-                Finalizarea intervenției de mentenanță nu marchează automat reluarea producției.
-                Aici apar utilajele reparate care încă așteaptă confirmarea reluării de către operator.
-              </p>
-            </div>
-          </div>
-
-          <div id="c27-ok" class="ca-ok-strip" hidden>
-            <span class="ca-ok-dot" aria-hidden="true"></span>
-            Nu există utilaje blocate între finalizarea reparației și reluarea producției.
-          </div>
-
-          <div class="ca-table-wrap" id="c27-wrap" hidden>
-            <table class="ca-table">
-              <thead>
-                <tr>
-                  <th>Prioritate</th>
-                  <th>Echipament / Hală</th>
-                  <th>Problemă</th>
-                  <th>Mecanic</th>
-                  <th>Oprit la</th>
-                  <th>Reparație finalizată</th>
-                  <th>Așteaptă reluare de</th>
-                  <th>Downtime total</th>
-                </tr>
-              </thead>
-              <tbody id="c27-body"></tbody>
-            </table>
-          </div>
-        </section>
 
         <!-- 2 Grafice native SVG -->
         <div class="ca-charts-grid">
@@ -1153,444 +1065,7 @@
       </section>
 
       <!-- =================================================================
-           TAB 5: AUDIT, SECURITATE & INTEGRITATE DATE — ETAPA 3
-           ================================================================= -->
-      <section
-        class="ca-panel"
-        id="panel-audit"
-        role="tabpanel"
-        aria-labelledby="tab-btn-audit"
-        hidden
-      >
-        <div class="ca-eroare" id="audit-eroare" role="alert" hidden></div>
-
-        <!-- Filtre & Export Tab 5 -->
-        <section class="ca-card" aria-labelledby="titlu-audit-filtre">
-          <div class="ca-card-head">
-            <div>
-              <h2 id="titlu-audit-filtre">Audit, Securitate &amp; Verificator Integritate DB</h2>
-              <p class="ca-card-note">
-                Monitorizare brute-force (<code>incercare_acces</code>), audit istoric conturi &amp; parole
-                (<code>cerere_cont</code>, <code>resetare_parola</code>), jurnal unificat și verificator automat de integritate DB.
-              </p>
-            </div>
-            <div class="ca-policy-pills" id="audit-politica"></div>
-          </div>
-
-          <form class="ca-filter-grid" id="form-audit-filtre" autocomplete="off">
-            <label class="ca-field">
-              <span>De la</span>
-              <input type="date" name="de_la" class="ca-control" />
-            </label>
-            <label class="ca-field">
-              <span>Până la</span>
-              <input type="date" name="pana_la" class="ca-control" />
-            </label>
-            <label class="ca-field">
-              <span>Sursă jurnal unificat</span>
-              <select name="sursa" class="ca-control">
-                <option value="">Toate sursele</option>
-                <option value="securitate">Securitate (incercare_acces)</option>
-                <option value="conturi">Conturi (cerere_cont)</option>
-                <option value="resetari">Parole (resetare_parola)</option>
-                <option value="stoc">Stoc (miscare_stoc)</option>
-                <option value="interventii">Intervenții (istoric_interventie)</option>
-              </select>
-            </label>
-            <label class="ca-field">
-              <span>Tip eveniment securitate</span>
-              <select name="tip_securitate" class="ca-control">
-                <option value="">Toate tipurile</option>
-                <option value="autentificare">Autentificare</option>
-                <option value="cerere_cont">Cerere cont</option>
-                <option value="cerere_resetare">Cerere resetare</option>
-                <option value="link_resetare">Link resetare</option>
-                <option value="schimbare_parola">Schimbare parolă</option>
-              </select>
-            </label>
-            <label class="ca-field ca-field-wide">
-              <span>Căutare (IP, e-mail, utilizator, detalii eveniment)</span>
-              <input type="search" name="cautare" class="ca-control" placeholder="Ex: 127.0.0.1, admin@mesh.test…" />
-            </label>
-
-            <div class="ca-filter-actions">
-              <button type="submit" class="ca-btn ca-btn-primar" id="btn-audit-aplica">Aplică filtre</button>
-              <button type="button" class="ca-btn" id="btn-audit-reset">Resetează</button>
-
-              <div class="ca-export-inline">
-                <select id="audit-export-sectiune" class="ca-control ca-control-sm" aria-label="Secțiune export CSV audit">
-                  <option value="complet">CSV complet (Audit + Securitate + Integritate)</option>
-                  <option value="jurnal">CSV doar Jurnal unificat</option>
-                  <option value="securitate">CSV doar Securitate autentificare</option>
-                  <option value="conturi">CSV doar Cereri cont &amp; Resetări</option>
-                  <option value="integritate">CSV doar Verificator integritate</option>
-                </select>
-                <select id="audit-export-sep" class="ca-control ca-control-sm" aria-label="Delimitator CSV audit">
-                  <option value=";">Delimitator ; (Excel RO)</option>
-                  <option value=",">Delimitator , (Standard)</option>
-                </select>
-                <button type="button" class="ca-btn ca-btn-harta" id="btn-audit-export">
-                  ⬇ Export CSV Audit
-                </button>
-              </div>
-            </div>
-          </form>
-        </section>
-
-        <!-- 4 KPI-uri Tab 5 -->
-        <div class="ca-kpi-grid ca-kpi-4">
-          <article class="ca-kpi-card">
-            <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Blocări active (15 min)</span>
-              <span class="ca-chip" id="audit-kpi-bloc-badge">—</span>
-            </div>
-            <div class="ca-kpi-valoare" id="audit-kpi-blocari">—</div>
-            <p class="ca-kpi-sub">IP-uri sau e-mailuri blocate de limita brute-force</p>
-          </article>
-
-          <article class="ca-kpi-card">
-            <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Tentative eșuate</span>
-              <span class="ca-chip ca-chip-verde" id="audit-kpi-reusite-badge">—</span>
-            </div>
-            <div class="ca-kpi-valoare" id="audit-kpi-esecuri">—</div>
-            <p class="ca-kpi-sub">Înregistrate în <code>incercare_acces</code> (filtru curent)</p>
-          </article>
-
-          <article class="ca-kpi-card">
-            <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Cereri cont &amp; Resetări</span>
-              <span class="ca-chip ca-chip-portocaliu" id="audit-kpi-link-badge">—</span>
-            </div>
-            <div class="ca-kpi-valoare" id="audit-kpi-cereri">—</div>
-            <p class="ca-kpi-sub" id="audit-kpi-cereri-sub">—</p>
-          </article>
-
-          <article class="ca-kpi-card">
-            <div class="ca-kpi-head">
-              <span class="ca-kpi-label">Integritate DB</span>
-              <span class="ca-chip" id="audit-kpi-int-badge">—</span>
-            </div>
-            <div class="ca-kpi-valoare" id="audit-kpi-anomalii">—</div>
-            <p class="ca-kpi-sub" id="audit-kpi-anomalii-sub">—</p>
-          </article>
-        </div>
-
-        <!-- 3 Sub-taburi Tab 5 -->
-        <div class="ca-subtabs" role="tablist" aria-label="Vederi audit și securitate">
-          <button type="button" class="ca-subtab activ" data-audit-view="securitate" aria-selected="true">
-            1. Monitor Securitate (incercare_acces)
-          </button>
-          <button type="button" class="ca-subtab" data-audit-view="conturi" aria-selected="false">
-            2. Audit Conturi, Roluri &amp; Parole
-          </button>
-          <button type="button" class="ca-subtab" data-audit-view="integritate" aria-selected="false">
-            3. Integritate DB &amp; Jurnal Unificat
-          </button>
-        </div>
-
-        <!-- Vedere 5.1: Monitor Securitate -->
-        <div class="ca-subpanel" id="audit-view-securitate">
-          <section class="ca-card">
-            <div class="ca-card-head">
-              <div>
-                <h2>Blocări active brute-force <span class="ca-count-badge" id="audit-bloc-count">0</span></h2>
-                <p class="ca-card-note">Conturi sau adrese IP care au atins pragul din <code>config/securitate.php</code> în fereastra activă.</p>
-              </div>
-            </div>
-            <div id="audit-bloc-ok" class="ca-ok-strip" hidden>
-              <span class="ca-ok-dot" aria-hidden="true"></span>
-              Nu există niciun cont sau IP blocat activ în acest moment.
-            </div>
-            <div class="ca-table-wrap" id="audit-bloc-wrap" hidden>
-              <table class="ca-table">
-                <thead>
-                  <tr>
-                    <th>Tip țintă</th>
-                    <th>Țintă (E-mail / IP)</th>
-                    <th>Tip eveniment</th>
-                    <th class="ca-num">Încercări / Limită</th>
-                    <th>Timp rămas blocare</th>
-                    <th>Ultima încercare</th>
-                  </tr>
-                </thead>
-                <tbody id="audit-bloc-body"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <div class="ca-charts-grid">
-            <section class="ca-card">
-              <div class="ca-card-head">
-                <div>
-                  <h2>Distribuție evenimente pe tip (SVG)</h2>
-                  <p class="ca-card-note">Comparație reușite vs eșuate pe cele 5 tipuri de acces.</p>
-                </div>
-              </div>
-              <div class="ca-legenda">
-                <span><i class="ca-sw ca-sw-verde"></i> Reușite</span>
-                <span><i class="ca-sw ca-sw-rosu"></i> Eșuate</span>
-              </div>
-              <div class="ca-chart-box" id="chart-audit-tipuri"></div>
-            </section>
-
-            <section class="ca-card">
-              <div class="ca-card-head">
-                <div>
-                  <h2>Top adrese IP &amp; E-mailuri cu eșecuri</h2>
-                  <p class="ca-card-note">Cele mai frecvente surse de încercări nereușite în filtrul curent.</p>
-                </div>
-              </div>
-              <div class="ca-table-wrap">
-                <table class="ca-table">
-                  <thead>
-                    <tr>
-                      <th>Tip</th>
-                      <th>Adresă IP / E-mail</th>
-                      <th class="ca-num">Eșecuri</th>
-                      <th>Ultimul moment</th>
-                    </tr>
-                  </thead>
-                  <tbody id="audit-top-body"></tbody>
-                </table>
-                <p class="ca-empty" id="audit-top-gol" hidden>Nu există eșecuri de autentificare înregistrate.</p>
-              </div>
-            </section>
-          </div>
-
-          <section class="ca-card">
-            <div class="ca-card-head">
-              <div>
-                <h2>Evenimente recente de securitate <span class="ca-count-badge" id="audit-sec-count">0</span></h2>
-                <p class="ca-card-note">Ultimele 100 de înregistrări din tabela <code>incercare_acces</code>.</p>
-              </div>
-            </div>
-            <div class="ca-table-wrap">
-              <table class="ca-table">
-                <thead>
-                  <tr>
-                    <th>Moment</th>
-                    <th>Tip</th>
-                    <th>E-mail</th>
-                    <th>Adresă IP</th>
-                    <th>Rezultat</th>
-                  </tr>
-                </thead>
-                <tbody id="audit-sec-body"></tbody>
-              </table>
-              <p class="ca-empty" id="audit-sec-gol" hidden>Nicio înregistrare în <code>incercare_acces</code> pentru filtrele alese.</p>
-            </div>
-          </section>
-        </div>
-
-        <!-- Vedere 5.2: Audit Conturi, Roluri & Parole -->
-        <div class="ca-subpanel" id="audit-view-conturi" hidden>
-          <div class="ca-charts-grid">
-            <section class="ca-card">
-              <div class="ca-card-head">
-                <div>
-                  <h2>Distribuție conturi pe roluri &amp; departamente (SVG)</h2>
-                  <p class="ca-card-note">Conturi active vs dezactivate.</p>
-                </div>
-              </div>
-              <div class="ca-legenda">
-                <span><i class="ca-sw ca-sw-verde"></i> Active</span>
-                <span><i class="ca-sw ca-sw-gri"></i> Dezactivate</span>
-              </div>
-              <div class="ca-chart-box" id="chart-audit-roluri"></div>
-            </section>
-
-            <section class="ca-card">
-              <div class="ca-card-head">
-                <div>
-                  <h2>Matrice roluri &amp; departamente</h2>
-                  <p class="ca-card-note">Structura exactă a utilizatorilor pe rol și departament.</p>
-                </div>
-              </div>
-              <div class="ca-table-wrap">
-                <table class="ca-table">
-                  <thead>
-                    <tr>
-                      <th>Rol</th>
-                      <th>Departament</th>
-                      <th class="ca-num">Active</th>
-                      <th class="ca-num">Dezactivate</th>
-                      <th class="ca-num">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody id="audit-roluri-body"></tbody>
-                </table>
-              </div>
-            </section>
-          </div>
-
-          <section class="ca-card">
-            <div class="ca-card-head">
-              <div>
-                <h2>Istoric complet cereri de cont (<code>cerere_cont</code>) <span class="ca-count-badge" id="audit-cereri-count">0</span></h2>
-                <p class="ca-card-note">Include cererile în așteptare, aprobate și respinse, cu administratorul care a decis.</p>
-              </div>
-            </div>
-            <div class="ca-table-wrap">
-              <table class="ca-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Solicitant</th>
-                    <th>E-mail</th>
-                    <th>Stare</th>
-                    <th>Creată la</th>
-                    <th>Procesată la</th>
-                    <th>Procesată de</th>
-                  </tr>
-                </thead>
-                <tbody id="audit-cereri-body"></tbody>
-              </table>
-              <p class="ca-empty" id="audit-cereri-gol" hidden>Nu există cereri de cont în istoric.</p>
-            </div>
-          </section>
-
-          <section class="ca-card">
-            <div class="ca-card-head">
-              <div>
-                <h2>Istoric complet resetări parolă (<code>resetare_parola</code>) <span class="ca-count-badge" id="audit-reset-count">0</span></h2>
-                <p class="ca-card-note">Evidență linkuri active, expirate, folosite și anulate.</p>
-              </div>
-            </div>
-            <div class="ca-table-wrap">
-              <table class="ca-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Utilizator</th>
-                    <th>Stare efectivă</th>
-                    <th>Solicitată la</th>
-                    <th>Procesată de / la</th>
-                    <th>Expiră la</th>
-                    <th>Folosită la</th>
-                  </tr>
-                </thead>
-                <tbody id="audit-reset-body"></tbody>
-              </table>
-              <p class="ca-empty" id="audit-reset-gol" hidden>Nu există cereri sau linkuri de resetare în istoric.</p>
-            </div>
-          </section>
-        </div>
-
-        <!-- Vedere 5.3: Integritate DB & Jurnal Unificat -->
-        <div class="ca-subpanel" id="audit-view-integritate" hidden>
-          <div class="ca-integrity-grid">
-            <section class="ca-card" id="int-card-stoc">
-              <div class="ca-card-head">
-                <div>
-                  <h2>1. Reconciliere matematică stoc</h2>
-                  <p class="ca-card-note" id="int-stoc-note">Verifică <code>stoc_piesa.cantitate == SUM(miscare_stoc.variatie_cantitate)</code>.</p>
-                </div>
-                <span class="ca-chip" id="int-stoc-badge">—</span>
-              </div>
-              <div id="int-stoc-ok" class="ca-ok-strip" hidden>
-                <span class="ca-ok-dot" aria-hidden="true"></span>
-                Toate pozițiile de stoc corespund matematic cu registrul imutabil de mișcări.
-              </div>
-              <div class="ca-table-wrap" id="int-stoc-wrap" hidden>
-                <table class="ca-table">
-                  <thead>
-                    <tr>
-                      <th>Articol &amp; Amplasare</th>
-                      <th>Stare</th>
-                      <th class="ca-num">Stoc DB</th>
-                      <th class="ca-num">Sumă mișcări</th>
-                      <th class="ca-num">Diferență</th>
-                    </tr>
-                  </thead>
-                  <tbody id="int-stoc-body"></tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="ca-card" id="int-card-opriri">
-              <div class="ca-card-head">
-                <div>
-                  <h2>2. Consistență opriri &amp; reparații</h2>
-                  <p class="ca-card-note">Detectează reparații finalizate fără reluare sau intervale invalide.</p>
-                </div>
-                <span class="ca-chip" id="int-opriri-badge">—</span>
-              </div>
-              <div id="int-opriri-ok" class="ca-ok-strip" hidden>
-                <span class="ca-ok-dot" aria-hidden="true"></span>
-                Nu au fost detectate opriri inconsistente.
-              </div>
-              <div class="ca-table-wrap" id="int-opriri-wrap" hidden>
-                <table class="ca-table">
-                  <thead>
-                    <tr>
-                      <th>Echipament</th>
-                      <th>Oprit / Finalizat</th>
-                      <th>Motiv anomalie</th>
-                    </tr>
-                  </thead>
-                  <tbody id="int-opriri-body"></tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="ca-card" id="int-card-harta">
-              <div class="ca-card-head">
-                <div>
-                  <h2>3. Integritate hartă digitală</h2>
-                  <p class="ca-card-note">Detectează echipamente active fără cod permanent sau fără coordonate X/Y.</p>
-                </div>
-                <span class="ca-chip" id="int-harta-badge">—</span>
-              </div>
-              <div id="int-harta-ok" class="ca-ok-strip" hidden>
-                <span class="ca-ok-dot" aria-hidden="true"></span>
-                Toate echipamentele active au cod și poziție validă pe harta halei.
-              </div>
-              <div class="ca-table-wrap" id="int-harta-wrap" hidden>
-                <table class="ca-table">
-                  <thead>
-                    <tr>
-                      <th>Echipament</th>
-                      <th>Hală</th>
-                      <th>Lipsuri</th>
-                    </tr>
-                  </thead>
-                  <tbody id="int-harta-body"></tbody>
-                </table>
-              </div>
-            </section>
-          </div>
-
-          <section class="ca-card">
-            <div class="ca-card-head">
-              <div>
-                <h2>Jurnal unificat de audit <span class="ca-count-badge" id="audit-jurnal-count">0</span></h2>
-                <p class="ca-card-note">
-                  Flux cronologic agregat din securitate, conturi, resetări parole, mișcări de stoc și istoric intervenții.
-                </p>
-              </div>
-            </div>
-            <div class="ca-table-wrap">
-              <table class="ca-table">
-                <thead>
-                  <tr>
-                    <th>Data și ora</th>
-                    <th>Sursă</th>
-                    <th>Eveniment</th>
-                    <th>Actor / Țintă</th>
-                    <th>Detalii</th>
-                  </tr>
-                </thead>
-                <tbody id="audit-jurnal-body"></tbody>
-              </table>
-              <p class="ca-empty" id="audit-jurnal-gol" hidden>Niciun eveniment în jurnalul de audit pentru filtrele selectate.</p>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <!-- =================================================================
-           TAB 6: EXPORT CONFIGURABIL (CSV / JSON / PRINT-PDF) — ETAPA 4
+           TAB 5: EXPORT CONFIGURABIL (CSV / JSON / PRINT-PDF) — ETAPA 4
            ================================================================= -->
       <section
         class="ca-panel"

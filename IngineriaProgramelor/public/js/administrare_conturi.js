@@ -4,9 +4,52 @@
 // Folosește funcțiile din comun.js.
 
 let roluri = [];
+let toateConturile = [];
+let ultimulMesajCreat = "";
 let cronometruMesaj = 0;
 
 const mesaj = document.getElementById("toast");
+const formCreare = document.getElementById("create-account-form");
+const createName = document.getElementById("create-name");
+const createEmail = document.getElementById("create-email");
+const createRol = document.getElementById("create-rol");
+const createDepartament = document.getElementById("create-departament");
+const createSubmit = document.getElementById("create-submit");
+const createdBox = document.getElementById("created-account-box");
+const filterSearch = document.getElementById("filter-search");
+const filterDepartment = document.getElementById("filter-department");
+const filterRole = document.getElementById("filter-role");
+const filterStatus = document.getElementById("filter-status");
+const noAccountsFiltered = document.getElementById("no-accounts-filtered");
+
+function normalizeazaText(text) {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function genereazaEmailInstitutional(nume, domeniu) {
+  const dom = (domeniu || "").trim().toLowerCase().replace(/^@+/, "");
+  const text = (nume || "").trim();
+
+  if (!dom || !text) {
+    return "";
+  }
+
+  const local = text
+    .replace(/[łŁ]/g, "l")
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\s\-–—.]+/g, ".")
+    .replace(/[^a-z0-9.]/g, "")
+    .replace(/\.+/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+
+  return local ? `${local}@${dom}` : "";
+}
 
 // ----- Elemente ajutătoare -----
 
@@ -170,70 +213,187 @@ function randCerereCont(cerere) {
   return rand;
 }
 
-// ----- Resetarea parolei -----
+// ----- Creare cont direct -----
 
-// Linkul apare o singură dată; nu poate fi afișat din nou mai târziu.
-function arataLinkul(date) {
-  const link = new URL(date.cale, window.location.href).href;
+function actualizeazaDepartamenteCreare() {
+  const rolAles = roluri.find((unRol) => unRol.cod === createRol.value);
+  const permise = rolAles ? rolAles.departamente : [];
 
-  document.getElementById("link-title").textContent =
-    "Link de resetare pentru " + date.nume;
-  document.getElementById("link-value").value = link;
-  document.getElementById("link-note").textContent =
-    "Valabil " +
-    date.minute +
-    " de minute, pentru o singură folosire. Transmite-l doar persoanei respective. " +
-    "După ce închizi pagina, linkul nu mai poate fi afișat.";
+  createDepartament.replaceChildren();
 
-  const cutie = document.getElementById("link-box");
-  cutie.hidden = false;
-  cutie.scrollIntoView({ block: "center" });
+  if (permise.length === 0) {
+    createDepartament.append(new Option(rolAles ? "Fără departament" : "—", ""));
+  }
+
+  permise.forEach((nume) => createDepartament.append(new Option(nume, nume)));
+  createDepartament.disabled = permise.length < 2;
 }
 
-async function genereazaLink(campuri, butonApasat) {
-  const date = await executa("generare-link-resetare", campuri, butonApasat);
+function populeazaSelectCreare() {
+  const valCurenta = createRol.value;
+  createRol.replaceChildren();
+
+  const gol = new Option("Alege rolul", "");
+  gol.disabled = true;
+  gol.selected = true;
+  createRol.append(gol);
+
+  roluri.forEach((unRol) =>
+    createRol.append(new Option(unRol.eticheta, unRol.cod, false, unRol.cod === valCurenta)),
+  );
+
+  actualizeazaDepartamenteCreare();
+}
+
+function construiesteMesajContCreat(date) {
+  const linkSetare = new URL(date.link_setare_parola, window.location.href).href;
+  const linkLogin = new URL(date.link_login, window.location.href).href;
+  const linii = [
+    "Bună, " + date.nume + ",",
+    "",
+    "Contul tău M.E.S.H. a fost creat.",
+    "E-mail: " + date.email,
+    "Rol: " + date.rol_eticheta + (date.departament ? " (" + date.departament + ")" : ""),
+    "",
+    "Setează parola folosind linkul de mai jos (valabil " + date.minute + " de minute, o singură folosire):",
+    linkSetare,
+    "",
+    "După setarea parolei, te poți autentifica aici:",
+    linkLogin,
+  ];
+
+  return {
+    linkSetare,
+    linkLogin,
+    text: linii.join("\n"),
+  };
+}
+
+function arataContCreat(date) {
+  const pachet = construiesteMesajContCreat(date);
+  ultimulMesajCreat = pachet.text;
+
+  document.getElementById("created-title").textContent =
+    "Cont creat pentru " + date.nume;
+
+  const meta = document.getElementById("created-meta");
+  const perechi = [
+    ["Nume complet", date.nume],
+    ["E-mail", date.email],
+    ["Rol", date.rol_eticheta],
+    ["Departament", date.departament || "Fără departament"],
+  ];
+
+  meta.replaceChildren(
+    ...perechi.map(([eticheta, valoare]) => {
+      const grup = element("div");
+      grup.append(element("dt", "", eticheta), element("dd", "", valoare));
+      return grup;
+    }),
+  );
+
+  document.getElementById("created-reset-link").value = pachet.linkSetare;
+  document.getElementById("created-login-link").value = pachet.linkLogin;
+  document.getElementById("created-note").textContent =
+    "Linkul de setare parolă este valabil " +
+    date.minute +
+    " de minute și poate fi folosit o singură dată.";
+
+  createdBox.hidden = false;
+  createdBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+const domeniuEmailCreare = formCreare.dataset.emailDomain || "";
+
+function actualizeazaEmailCreare() {
+  createEmail.value = genereazaEmailInstitutional(createName.value, domeniuEmailCreare);
+}
+
+createName.addEventListener("input", actualizeazaEmailCreare);
+actualizeazaEmailCreare();
+
+createRol.addEventListener("change", actualizeazaDepartamenteCreare);
+
+formCreare.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const date = await executa(
+    "creare-cont-direct",
+    {
+      name: createName.value,
+      rol: createRol.value,
+      departament: createDepartament.value,
+    },
+    createSubmit,
+  );
 
   if (date) {
-    arataLinkul(date);
+    formCreare.reset();
+    actualizeazaEmailCreare();
+    populeazaSelectCreare();
+    arataContCreat(date);
   }
-}
+});
 
-function randCerereResetare(cerere) {
-  const rand = element("li", "row simple");
-
-  const genereaza = buton(
-    "Generează link",
-    (apasat) => genereazaLink({ id_resetare: cerere.id_resetare }, apasat),
-    true,
-  );
-
-  const respinge = buton("Respinge", (apasat) => {
-    if (window.confirm("Respingi cererea de resetare pentru " + cerere.nume_complet + "?")) {
-      executa("respingere-cerere-resetare", { id_resetare: cerere.id_resetare }, apasat);
+async function copiazaInClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (eroare) {
+      // Continuam cu metoda clasica de copiere.
     }
-  });
+  }
 
-  const actiuni = element("div", "row-actions");
-  actiuni.append(genereaza, respinge);
+  const zona = document.createElement("textarea");
+  zona.value = text;
+  zona.setAttribute("readonly", "");
+  zona.style.position = "fixed";
+  zona.style.top = "-9999px";
+  zona.style.left = "-9999px";
+  document.body.append(zona);
+  zona.focus();
+  zona.select();
+  zona.setSelectionRange(0, zona.value.length);
 
-  rand.append(
-    persoana(cerere.nume_complet, cerere.email, "Cerere din " + cerere.solicitata_la),
-    actiuni,
-  );
+  let copiat = false;
+  try {
+    copiat = document.execCommand("copy");
+  } catch (eroare) {
+    copiat = false;
+  }
 
-  return rand;
+  zona.remove();
+  return copiat;
 }
 
-document.getElementById("link-copy").addEventListener("click", async () => {
-  const camp = document.getElementById("link-value");
+const btnCopyCreated = document.getElementById("copy-created-message");
+let timerCopyCreated = 0;
 
-  try {
-    await navigator.clipboard.writeText(camp.value);
-    arataMesaj("Linkul a fost copiat.");
-  } catch (eroare) {
-    camp.select();
-    arataMesaj("Linkul este selectat. Apasă Ctrl+C pentru a-l copia.");
+btnCopyCreated.addEventListener("click", async () => {
+  if (!ultimulMesajCreat) {
+    return;
   }
+
+  const copiat = await copiazaInClipboard(ultimulMesajCreat);
+
+  if (copiat) {
+    arataMesaj("Mesajul complet a fost copiat.");
+    btnCopyCreated.textContent = "Copiat ✓";
+    window.clearTimeout(timerCopyCreated);
+    timerCopyCreated = window.setTimeout(() => {
+      btnCopyCreated.textContent = "Copiază mesajul complet";
+    }, 2000);
+  } else {
+    const camp = document.getElementById("created-reset-link");
+    camp.select();
+    arataMesaj("Nu s-a putut copia automat. Linkul a fost selectat pentru Ctrl+C.", true);
+  }
+});
+
+document.getElementById("created-close").addEventListener("click", () => {
+  createdBox.hidden = true;
+  ultimulMesajCreat = "";
 });
 
 // ----- Conturi -----
@@ -295,8 +455,8 @@ function randCont(cont) {
 
   if (cont.activ) {
     actiuni.append(
-      buton("Link de resetare", (apasat) =>
-        genereazaLink({ id_utilizator: cont.id }, apasat),
+      buton("Trimite link de resetare", (apasat) =>
+        executa("generare-link-resetare", { id_utilizator: cont.id }, apasat),
       ),
       buton("Dezactivează", (apasat) => {
         if (window.confirm("Dezactivezi contul pentru " + cont.nume + "?")) {
@@ -315,7 +475,92 @@ function randCont(cont) {
   return rand;
 }
 
-// ----- Încărcarea listelor -----
+// ----- Filtrare și încărcare liste -----
+
+function populeazaFiltreConturi() {
+  const deptAles = filterDepartment.value;
+  const departamente = [
+    ...new Set(
+      toateConturile
+        .map((c) => (c.departament ? String(c.departament).trim() : ""))
+        .filter((d) => d !== ""),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "ro"));
+
+  filterDepartment.replaceChildren(
+    new Option("Toate departamentele", ""),
+    new Option("Fără departament", "__fara__"),
+    ...departamente.map((d) => new Option(d, d)),
+  );
+
+  if ([...filterDepartment.options].some((o) => o.value === deptAles)) {
+    filterDepartment.value = deptAles;
+  }
+
+  const rolAles = filterRole.value;
+  filterRole.replaceChildren(
+    new Option("Toate rolurile", ""),
+    ...roluri.map((r) => new Option(r.eticheta, r.cod)),
+  );
+
+  if ([...filterRole.options].some((o) => o.value === rolAles)) {
+    filterRole.value = rolAles;
+  }
+}
+
+function aplicaFiltreConturi() {
+  const cautat = normalizeazaText(filterSearch.value.trim());
+  const dept = filterDepartment.value;
+  const rol = filterRole.value;
+  const stare = filterStatus.value;
+
+  const filtrate = toateConturile.filter((cont) => {
+    if (cautat !== "") {
+      const hay = normalizeazaText(cont.nume + " " + cont.email);
+      if (!hay.includes(cautat)) {
+        return false;
+      }
+    }
+
+    if (dept === "__fara__") {
+      if (cont.departament) {
+        return false;
+      }
+    } else if (dept !== "" && cont.departament !== dept) {
+      return false;
+    }
+
+    if (rol !== "" && cont.rol !== rol) {
+      return false;
+    }
+
+    if (stare === "activ" && !cont.activ) {
+      return false;
+    }
+
+    if (stare === "dezactivat" && cont.activ) {
+      return false;
+    }
+
+    return true;
+  });
+
+  document.getElementById("accounts").replaceChildren(...filtrate.map(randCont));
+
+  const numar = document.getElementById("accounts-count");
+  const areFiltre = cautat !== "" || dept !== "" || rol !== "" || stare !== "";
+  numar.textContent = areFiltre
+    ? filtrate.length + " / " + toateConturile.length
+    : String(toateConturile.length);
+  numar.hidden = toateConturile.length === 0;
+
+  noAccountsFiltered.hidden = filtrate.length > 0 || toateConturile.length === 0;
+}
+
+filterSearch.addEventListener("input", aplicaFiltreConturi);
+filterDepartment.addEventListener("change", aplicaFiltreConturi);
+filterRole.addEventListener("change", aplicaFiltreConturi);
+filterStatus.addEventListener("change", aplicaFiltreConturi);
 
 function afiseazaLista(idLista, idNumar, idGol, randuri) {
   document.getElementById(idLista).replaceChildren(...randuri);
@@ -344,10 +589,13 @@ async function incarcaListele() {
   }
 
   roluri = date.roluri;
+  toateConturile = date.conturi;
+
+  populeazaSelectCreare();
+  populeazaFiltreConturi();
 
   afiseazaLista("requests", "requests-count", "no-requests", date.cereri_cont.map(randCerereCont));
-  afiseazaLista("resets", "resets-count", "no-resets", date.cereri_resetare.map(randCerereResetare));
-  afiseazaLista("accounts", "accounts-count", null, date.conturi.map(randCont));
+  aplicaFiltreConturi();
 }
 
 incarcaSesiunea();

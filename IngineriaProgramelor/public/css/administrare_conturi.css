@@ -84,7 +84,7 @@
   color: var(--muted);
   font-size: 11px;
 }
-
+.choice input,
 .choice select {
   width: 100%;
   height: 40px;
@@ -96,11 +96,93 @@
   font: inherit;
   font-size: 13px;
 }
-
+.choice input::placeholder {
+  color: #a2a2ac;
+}
+.choice input:focus-visible {
+  outline: none;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px #ff951f22;
+}
 .choice select:disabled {
   opacity: 0.55;
 }
 
+/* Formular creare cont direct & bara de filtrare conturi */
+.create-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.create-submit {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+.created-box {
+  margin-top: 18px;
+  margin-bottom: 0;
+}
+.created-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.created-head .link-title {
+  margin: 0;
+}
+.created-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.created-meta div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.created-meta dt {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.created-meta dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.created-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.created-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.created-actions .link-note {
+  margin: 0;
+}
+
+.accounts-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--input);
+}
 .row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -180,7 +262,9 @@
 @media (max-width: 1080px) {
 
   .row,
-  #accounts .row {
+  #accounts .row,
+  .accounts-filters,
+  .created-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -201,10 +285,19 @@
 
   .row,
   .row.simple,
-  #accounts .row {
+  #accounts .row,
+  .create-form,
+  .created-meta,
+  .created-links,
+  .accounts-filters {
     grid-template-columns: 1fr;
   }
-
+  .create-submit {
+    justify-content: stretch;
+  }
+  .create-submit .button {
+    width: 100%;
+  }
   .link-line {
     flex-direction: column;
   }

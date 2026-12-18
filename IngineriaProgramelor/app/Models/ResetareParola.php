@@ -24,56 +24,9 @@ class ResetareParola extends Model
         return hash('sha256', $cod);
     }
 
-    public static function areCerereDeschisa(int $idUtilizator): bool
-    {
-        return static::where('id_utilizator', $idUtilizator)->where('stare', 'solicitata')->exists();
-    }
-
-    // Cererea facuta de utilizator din pagina "Am uitat parola".
-    public static function creeazaCerere(int $idUtilizator): void
-    {
-        static::create(['id_utilizator' => $idUtilizator]);
-    }
-
-    // Cererile la care administratorul nu a raspuns inca.
-    public static function solicitate(): array
-    {
-        return DB::table('resetare_parola AS p')
-            ->join('utilizator AS u', 'u.id_utilizator', '=', 'p.id_utilizator')
-            ->selectRaw("p.id_resetare, u.nume_complet, u.email, DATE_FORMAT(p.solicitata_la, '%d.%m.%Y %H:%i') AS solicitata_la")
-            ->where('p.stare', 'solicitata')
-            ->where('u.activ', 1)
-            ->orderBy('p.id_resetare')
-            ->get()
-            ->all();
-    }
-
-    public static function gasesteSolicitata(int $idResetare): ?object
-    {
-        return DB::table('resetare_parola')
-            ->select('id_resetare', 'id_utilizator')
-            ->where('id_resetare', $idResetare)
-            ->where('stare', 'solicitata')
-            ->first();
-    }
-
-    // Administratorul raspunde unei cereri: ii ataseaza un link valabil cateva minute.
-    public static function ataseazaLink(int $idResetare, string $codHash, int $idAdministrator, int $minute): void
-    {
-        DB::table('resetare_parola')
-            ->where('id_resetare', $idResetare)
-            ->where('stare', 'solicitata')
-            ->update([
-                'stare' => 'link_generat',
-                'cod_hash' => $codHash,
-                'expira_la' => DB::raw('DATE_ADD(NOW(), INTERVAL ' . (int) $minute . ' MINUTE)'),
-                'procesata_la' => DB::raw('NOW()'),
-                'procesata_de' => $idAdministrator,
-            ]);
-    }
-
-    // Administratorul genereaza un link direct din lista de conturi, fara cerere.
-    public static function creeazaCuLink(int $idUtilizator, string $codHash, int $idAdministrator, int $minute): void
+    // Creează un link de resetare valabil $minute minute.
+    // $idAdministrator este null pentru linkurile generate automat de sistem.
+    public static function creeazaCuLink(int $idUtilizator, string $codHash, ?int $idAdministrator, int $minute): void
     {
         DB::table('resetare_parola')->insert([
             'id_utilizator' => $idUtilizator,
@@ -123,18 +76,5 @@ class ResetareParola extends Model
             ->where('id_utilizator', $idUtilizator)
             ->where('stare', 'link_generat')
             ->update(['stare' => 'anulata']);
-    }
-
-    // Intoarce false daca cererea nu mai astepta raspuns.
-    public static function respinge(int $idResetare, int $idAdministrator): bool
-    {
-        return DB::table('resetare_parola')
-            ->where('id_resetare', $idResetare)
-            ->where('stare', 'solicitata')
-            ->update([
-                'stare' => 'anulata',
-                'procesata_la' => DB::raw('NOW()'),
-                'procesata_de' => $idAdministrator,
-            ]) === 1;
     }
 }

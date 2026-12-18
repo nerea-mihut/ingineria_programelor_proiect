@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\LinkResetareParola;
 use App\Models\CerereCont;
 use App\Models\Drepturi;
 use App\Models\ResetareParola;
 use App\Models\Rol;
 use App\Models\User;
+use App\Services\EmailInstitutional;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Throwable;
 
 // CONTROLLER: administrarea conturilor.
 // Doar administratorul general gestioneaza conturile si drepturile (RF-002 din SRS).
@@ -19,7 +23,9 @@ class AdministrareConturiController extends Controller
 {
     public function afiseaza(): View
     {
-        return view('administrare.conturi');
+        return view('administrare.conturi', [
+            'domeniuEmail' => EmailInstitutional::domeniu(),
+        ]);
     }
 
     // Tot ce are nevoie pagina: cererile in asteptare, conturile si rolurile posibile.
@@ -44,7 +50,6 @@ class AdministrareConturiController extends Controller
         return response()->json([
             'succes' => true,
             'cereri_cont' => CerereCont::inAsteptare(),
-            'cereri_resetare' => ResetareParola::solicitate(),
             'conturi' => $conturi,
             'roluri' => Drepturi::roluriPentruInterfata(),
         ]);
@@ -104,6 +109,74 @@ class AdministrareConturiController extends Controller
         }
 
         return response()->json(['succes' => true, 'mesaj' => 'Cererea a fost respinsă.']);
+    }
+
+    // Creeaza un cont activ direct si genereaza imediat un link de setare a parolei.
+    public function creeazaContDirect(Request $request): JsonResponse
+    {
+        $nume = (string) preg_replace('/\s+/u', ' ', $this->camp($request, 'name'));
+
+        if (preg_match('/^\p{L}[\p{L}\p{M} .\'’-]{1,119}$/u', $nume) !== 1) {
+            return $this->raspundeEroare(422, 'Scrie numele complet, folosind doar litere, spații și cratime.');
+        }
+
+        // Serverul decide adresa: o generam din numele complet cu regula institutionala.
+        $email = EmailInstitutional::genereazaDinNume($nume);
+
+        if ($email === null || !$this->emailValid($email)) {
+            return $this->raspundeEroare(422, 'Nu s-a putut genera adresa de e-mail instituțională. Verifică numele complet.');
+        }
+
+        $rolAles = $this->rolSiDepartamentAlese($request);
+
+        if ($rolAles instanceof JsonResponse) {
+            return $rolAles;
+        }
+
+        if (User::existaEmail($email)) {
+            return $this->raspundeEroare(409, 'Există deja un cont cu această adresă de e-mail.');
+        }
+
+        $rolCod = $this->camp($request, 'rol');
+        $idAdministrator = (int) $request->user()->id_utilizator;
+        $minute = (int) $this->setari()['minute_valabilitate_link'];
+        $parolaHash = password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT);
+        $cod = bin2hex(random_bytes(32));
+        $codHash = ResetareParola::amprentaCodului($cod);
+
+        $cont = DB::transaction(function () use ($nume, $email, $parolaHash, $rolAles, $codHash, $idAdministrator, $minute) {
+            if (User::existaEmail($email)) {
+                return null;
+            }
+
+            $contNou = User::creeazaCont(
+                $nume,
+                $email,
+                $parolaHash,
+                $rolAles['id_rol'],
+                $rolAles['departament']
+            );
+
+            ResetareParola::creeazaCuLink((int) $contNou->id_utilizator, $codHash, $idAdministrator, $minute);
+
+            return $contNou;
+        });
+
+        if ($cont === null) {
+            return $this->raspundeEroare(409, 'Există deja un cont cu această adresă de e-mail.');
+        }
+
+        return response()->json([
+            'succes' => true,
+            'mesaj' => 'Contul pentru ' . $cont->nume_complet . ' a fost creat.',
+            'nume' => $cont->nume_complet,
+            'email' => $cont->email,
+            'rol_eticheta' => Drepturi::eticheta($rolCod),
+            'departament' => $cont->departament,
+            'link_setare_parola' => route('parola-noua', ['cod' => $cod]),
+            'link_login' => route('login'),
+            'minute' => $minute,
+        ]);
     }
 
     // ----- Conturi existente -----
@@ -169,24 +242,13 @@ class AdministrareConturiController extends Controller
 
     // ----- Resetarea parolei -----
 
-    // Genereaza un link de resetare, fie ca raspuns la o cerere a utilizatorului,
-    // fie direct din lista de conturi. Linkul este afisat o singura data:
-    // administratorul il transmite persoanei, iar aceasta isi alege singura parola.
+    // Genereaza un link nou de resetare pentru un cont activ si il trimite pe e-mail.
+    // Administratorul nu vede codul sau linkul pe ecran.
     public function genereazaLinkResetare(Request $request): JsonResponse
     {
         $idAdministrator = (int) $request->user()->id_utilizator;
         $minute = (int) $this->setari()['minute_valabilitate_link'];
-
-        $idResetare = $this->campNumar($request, 'id_resetare');
-        $cerere = $idResetare > 0 ? ResetareParola::gasesteSolicitata($idResetare) : null;
-
-        if ($idResetare > 0 && $cerere === null) {
-            return $this->raspundeEroare(404, 'Cererea nu mai așteaptă răspuns.');
-        }
-
-        $idUtilizator = $cerere !== null
-            ? (int) $cerere->id_utilizator
-            : $this->campNumar($request, 'id_utilizator');
+        $idUtilizator = $this->campNumar($request, 'id_utilizator');
         $cont = User::find($idUtilizator);
 
         if ($cont === null || !$cont->esteActiv()) {
@@ -195,37 +257,27 @@ class AdministrareConturiController extends Controller
 
         $cod = bin2hex(random_bytes(32));
         $codHash = ResetareParola::amprentaCodului($cod);
+        $link = route('parola-noua', ['cod' => $cod]);
 
-        DB::transaction(function () use ($cerere, $idResetare, $idUtilizator, $codHash, $idAdministrator, $minute) {
-            if ($cerere !== null) {
-                ResetareParola::anuleazaLinkuri($idUtilizator);
-                ResetareParola::ataseazaLink($idResetare, $codHash, $idAdministrator, $minute);
-            } else {
+        try {
+            DB::transaction(function () use ($cont, $idUtilizator, $codHash, $idAdministrator, $minute, $link) {
                 ResetareParola::anuleazaDeschise($idUtilizator);
                 ResetareParola::creeazaCuLink($idUtilizator, $codHash, $idAdministrator, $minute);
-            }
-        });
+
+                Mail::to($cont->email)->send(
+                    new LinkResetareParola($cont->nume_complet, $link, $minute)
+                );
+            });
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->raspundeEroare(500, 'Linkul de resetare nu a putut fi trimis pe e-mail.');
+        }
 
         return response()->json([
             'succes' => true,
-            'nume' => $cont->nume_complet,
-            'cale' => route('parola-noua', ['cod' => $cod]),
-            'minute' => $minute,
+            'mesaj' => 'Linkul a fost trimis pe adresa ' . $cont->email . '.',
         ]);
-    }
-
-    public function respingeCerereResetare(Request $request): JsonResponse
-    {
-        $respinsa = ResetareParola::respinge(
-            $this->campNumar($request, 'id_resetare'),
-            (int) $request->user()->id_utilizator
-        );
-
-        if (!$respinsa) {
-            return $this->raspundeEroare(404, 'Cererea nu mai așteaptă răspuns.');
-        }
-
-        return response()->json(['succes' => true, 'mesaj' => 'Cererea a fost respinsă.']);
     }
 
     // ----- Functii ajutatoare -----

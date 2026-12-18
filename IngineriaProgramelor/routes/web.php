@@ -11,6 +11,7 @@ use App\Http\Controllers\PanouController;
 use App\Http\Controllers\OperatorController;
 use App\Http\Controllers\SesizariController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 
 
 // Rutele aplicatiei M.E.S.H.
@@ -42,6 +43,12 @@ Route::middleware('autentificat')->group(function () {
     Route::post('/deconectare', [AutentificareController::class, 'deconecteaza'])->name('deconectare');
     Route::get('/schimbare-parola', [ContController::class, 'afiseazaSchimbareParola'])->name('schimbare-parola');
     Route::post('/schimbare-parola', [ContController::class, 'schimbaParola']);
+    Route::get('/logout', function (Request $request) {
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    })->name('logout');
 });
 
 
@@ -51,10 +58,10 @@ Route::middleware(['autentificat', 'rol:administrator_general'])->group(function
     Route::get('/administrare-conturi-date', [AdministrareConturiController::class, 'date']);
     Route::post('/aprobare-cerere-cont', [AdministrareConturiController::class, 'aprobaCerereCont']);
     Route::post('/respingere-cerere-cont', [AdministrareConturiController::class, 'respingeCerereCont']);
+    Route::post('/creare-cont-direct', [AdministrareConturiController::class, 'creeazaContDirect']);
     Route::post('/actualizare-cont', [AdministrareConturiController::class, 'actualizeazaCont']);
     Route::post('/stare-cont', [AdministrareConturiController::class, 'schimbaStareCont']);
     Route::post('/generare-link-resetare', [AdministrareConturiController::class, 'genereazaLinkResetare']);
-    Route::post('/respingere-cerere-resetare', [AdministrareConturiController::class, 'respingeCerereResetare']);
 });
 
 

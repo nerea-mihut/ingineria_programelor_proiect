@@ -1,4 +1,4 @@
-/* ===== Istoric inventar & Istoricul meu: pagina mare, butoane sus, dimensiuni normale ===== */
+/* ===== Istoric inventar & Istoricul meu — template aliniat cu Istoric echipamente ===== */
 .butoane-titlu {
     display: flex;
     gap: 10px;
@@ -21,318 +21,360 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: #1c1c1e;
-    color: #f4f4f5;
-    overflow: hidden;
+    background: radial-gradient(circle at top, #17181c 0%, var(--fundal) 55%);
+    color: var(--text);
+    overflow: auto;
 }
 .ecran-intreg[open] {
-    display: flex;
-    flex-direction: column;
+    display: block;
 }
 .ecran-intreg::backdrop {
-    background: #000;
+    background: rgba(0, 0, 0, 0.78);
 }
-.ecran-intreg form,
-.ecran-intreg .dlg-istoric-corp {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    width: 100%;
-}
-
-/* Butoanele de sus */
-.ecran-intreg .bara-istoric {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    padding: 12px 20px;
-    background: #111;
-    border-bottom: 1px solid #ff7a00;
-    flex: 0 0 auto;
-}
-.ecran-intreg .cautare-istoric {
-    flex: 0 1 340px;
-    margin-left: auto;
-    min-height: 42px;
-    padding: 0 12px;
-    font-size: 0.95rem;
-    font-family: inherit;
-    background: #2a2a2d;
-    color: #fff;
-    border: 1px solid #4a4a4f;
-    border-radius: 8px;
-}
-.ecran-intreg .btn-mare {
-    min-height: 42px;
-    padding: 0 18px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    font-family: inherit;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    cursor: pointer;
-    background: #3a3a3e;
-    color: #fff;
-}
-.ecran-intreg .btn-mare:hover {
-    filter: brightness(1.12);
-}
-.ecran-intreg .btn-mare:disabled {
-    opacity: 0.35;
-    cursor: default;
-    filter: none;
-}
-.ecran-intreg .btn-raport {
-    background: #ff7a00;
-    color: #111;
-    margin-left: auto;
-}
-.ecran-intreg .btn-filtre {
-    background: transparent;
-    border-color: #ff7a00;
-    color: #ffb36b;
-}
-.ecran-intreg .btn-mare:focus-visible,
-.ecran-intreg .chip:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-}
-
-.ecran-intreg .corp-istoric-ecran {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    padding: 16px 20px 14px;
-    gap: 12px;
-}
-.ecran-intreg .titlu-istoric {
-    margin: 0;
-    font-size: 1.25rem;
-}
-
-/* Perioade rapide */
-.ecran-intreg .perioade {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-.ecran-intreg .chip {
-    min-height: 36px;
-    padding: 0 16px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    font-family: inherit;
-    border-radius: 999px;
-    cursor: pointer;
-    background: #2a2a2d;
-    color: #f4f4f5;
-    border: 1px solid #4a4a4f;
-}
-.ecran-intreg .chip.activ {
-    background: #ff7a00;
-    color: #111;
-    border-color: #ff7a00;
-}
-
-/* Filtre (ascunse implicit) */
-.ecran-intreg .filtre-istoric {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-}
-.ecran-intreg .filtre-istoric[hidden] {
-    display: none;
-}
-.ecran-intreg .camp {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #d4d4d8;
-}
-.ecran-intreg .camp input,
-.ecran-intreg .camp select {
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 0.95rem;
-    font-family: inherit;
-    background: #2a2a2d;
-    color: #fff;
-    border: 1px solid #4a4a4f;
-    border-radius: 8px;
-}
-
-.ecran-intreg .sumar-istoric {
-    margin: 0;
-    font-size: 0.88rem;
-    color: #ffb36b;
-    font-weight: 600;
-}
-.ecran-intreg .mesaj-form {
-    margin: 0;
-}
-
-/* Tabel */
-.ecran-intreg .istoric-cadru {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    border: 1px solid #3a3a3e;
-    border-radius: 10px;
-    background: #232326;
-}
-.ecran-intreg .tabel {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-}
-.ecran-intreg .tabel th {
+.ecran-intreg > .bara {
     position: sticky;
     top: 0;
-    z-index: 1;
-    text-align: left;
-    padding: 10px 12px;
-    background: #111;
-    color: #ffb36b;
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
+    z-index: 10;
 }
-.ecran-intreg .tabel td {
-    padding: 10px 12px;
-    color: #f4f4f5;
+
+/* Container / card principal, aliniat cu .continut si .bara */
+.istoric-cutie {
+    width: 100%;
+    padding: clamp(1.25rem, 2.2vw, 2rem);
+    background: var(--panou);
+    border: 1px solid var(--contur);
+    border-radius: 1rem;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.istoric-cutie .titlu-pagina {
+    align-items: flex-start;
+    margin-bottom: 1.25rem;
+}
+.istoric-cutie .titlu-pagina h2 {
+    font-size: 1.85rem;
+    line-height: 1.15;
+}
+.istoric-cutie .titlu-pagina p {
+    color: var(--estompat);
+    margin-top: 0.35rem;
+}
+
+/* Perioade rapide (identic cu Istoric echipamente) */
+.pagina-istoric .perioade {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+.pagina-istoric .chip {
+    min-height: 38px;
+    padding: 0 18px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 999px;
     background: transparent;
-    border-bottom: 1px solid #333338;
-    vertical-align: middle;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
-.ecran-intreg .tabel tr:hover td {
-    background: #2a2a2e;
+.pagina-istoric .chip:hover {
+    border-color: #ff951f;
 }
-.ecran-intreg .tabel tr.arhivat td {
-    color: #b5b5bb;
+.pagina-istoric .chip.activ {
+    background: #ff951f;
+    border-color: #ff951f;
+    color: #17110a;
 }
-.ecran-intreg .tabel .cod {
-    font-weight: 700;
+
+/* Bara de filtre aliniata pe un rand */
+.pagina-istoric .filtre-istoric {
+    display: grid;
+    grid-template-columns:
+        minmax(150px, 1fr)
+        minmax(150px, 1fr)
+        minmax(160px, 1fr)
+        minmax(210px, 1.45fr)
+        auto;
+    gap: 12px;
+    align-items: end;
+    margin: 0 0 16px;
+}
+.pagina-istoric .filtre-istoric.filtre-simplu {
+    grid-template-columns: minmax(0, 420px);
+}
+.pagina-istoric .filtre-istoric .camp {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--estompat);
+}
+.pagina-istoric .filtre-istoric input,
+.pagina-istoric .filtre-istoric select {
+    min-height: 44px;
+    padding: 0 12px;
+    font: inherit;
+    color: var(--text);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 10px;
+}
+.pagina-istoric .filtre-istoric input:focus,
+.pagina-istoric .filtre-istoric select:focus {
+    outline: 2px solid #ff951f;
+    border-color: #ff951f;
+    box-shadow: none;
+}
+.pagina-istoric .filtre-istoric .camp-actiune .btn {
+    min-height: 44px;
+    padding: 0 18px;
     white-space: nowrap;
 }
-.ecran-intreg .tabel td.nr {
-    text-align: right;
+
+/* Sumar ordonat */
+.sumar-istoric-bara {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+.sumar-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--contur);
+    border-radius: 10px;
+    background: var(--panou-2);
+    font-size: 0.9rem;
+}
+.sumar-eticheta {
+    color: var(--estompat);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+.sumar-item strong {
     font-size: 0.95rem;
-    font-weight: 700;
-    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
-.ecran-intreg .nr.plus {
+.sumar-item strong.plus {
     color: #6fdc8c;
 }
-.ecran-intreg .nr.minus {
-    color: #ff7b7b;
+.sumar-item strong.minus {
+    color: #ff9b9b;
 }
-.ecran-intreg .mic-arhivat {
-    color: #9a9aa0;
-    font-weight: 500;
+
+.pagina-istoric .sumar {
+    margin: 0 0 12px;
+    color: var(--estompat);
+    font-size: 0.92rem;
 }
-.ecran-intreg .gol {
-    padding: 24px;
-    text-align: center;
-    color: #b5b5bb;
-}
-.ecran-intreg .eticheta {
-    display: inline-block;
-    padding: 3px 9px;
-    border-radius: 6px;
+
+/* Mesaje */
+.pagina-istoric .msg {
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
     font-weight: 600;
-    font-size: 0.8rem;
+}
+.pagina-istoric .msg.eroare {
+    background: rgba(198, 40, 40, 0.18);
+    border: 1px solid #c62828;
+    color: #fca5a5;
+}
+
+/* Tabel curat (acelasi stil ca Istoric echipamente) */
+.pagina-istoric .istoric-cadru {
+    overflow-x: auto;
+    border: 1px solid var(--contur);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.16);
+}
+.pagina-istoric .tabel-istoric {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.pagina-istoric .tabel-istoric th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.75;
+    border-bottom: 2px solid rgba(128, 128, 128, 0.4);
+    background: var(--panou-2);
+}
+.pagina-istoric .tabel-istoric td {
+    padding: 14px 16px;
+    vertical-align: top;
+    line-height: 1.4;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}
+.pagina-istoric .tabel-istoric tbody tr:last-child td {
+    border-bottom: 0;
+}
+.pagina-istoric .tabel-istoric tbody tr:hover {
+    background: rgba(255, 149, 31, 0.08);
+}
+.pagina-istoric .tabel-istoric tr.arhivat td {
+    opacity: 0.65;
+}
+.pagina-istoric .tabel-istoric td:first-child,
+.pagina-istoric .tabel-istoric .cod {
     white-space: nowrap;
 }
-.ecran-intreg .eticheta.tip-eliminare {
-    background: #c62828;
-    color: #fff;
+.pagina-istoric .tabel-istoric .cod {
+    font-weight: 700;
+    color: var(--portocaliu);
 }
-.ecran-intreg .eticheta.tip-receptie,
-.ecran-intreg .eticheta.tip-reintroducere {
-    background: #2e7d32;
-    color: #fff;
+.pagina-istoric .tabel-istoric th.nr,
+.pagina-istoric .tabel-istoric td.nr {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
-.ecran-intreg .eticheta.tip-eliberare,
-.ecran-intreg .eticheta.tip-corectie {
-    background: #ef6c00;
-    color: #fff;
+.pagina-istoric .tabel-istoric td.nr {
+    font-weight: 700;
+}
+.pagina-istoric .tabel-istoric td.nr.plus {
+    color: #6fdc8c;
+}
+.pagina-istoric .tabel-istoric td.nr.minus {
+    color: #ff9b9b;
+}
+.pagina-istoric .mic-arhivat {
+    display: block;
+    color: var(--estompat);
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+.pagina-istoric .gol {
+    opacity: 0.75;
+    padding: 24px 16px;
+    text-align: center;
 }
 
-/* Paginare */
-.ecran-intreg .paginare {
+/* Accent discret pe marginea stanga a randului + badge-uri consistente pe tip */
+.pagina-istoric .tabel-istoric tr.tip-rand-receptie td:first-child {
+    box-shadow: inset 4px 0 0 #43a047;
+}
+.pagina-istoric .tabel-istoric tr.tip-rand-reintroducere td:first-child {
+    box-shadow: inset 4px 0 0 #42a5f5;
+}
+.pagina-istoric .tabel-istoric tr.tip-rand-eliberare td:first-child {
+    box-shadow: inset 4px 0 0 #fbc02d;
+}
+.pagina-istoric .tabel-istoric tr.tip-rand-corectie td:first-child {
+    box-shadow: inset 4px 0 0 #ff951f;
+}
+.pagina-istoric .tabel-istoric tr.tip-rand-eliminare td:first-child {
+    box-shadow: inset 4px 0 0 #e53935;
+}
+
+.pagina-istoric .eticheta {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.pagina-istoric .eticheta.tip-receptie {
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+}
+.pagina-istoric .eticheta.tip-reintroducere {
+    background: rgba(59, 130, 246, 0.18);
+    color: #93c5fd;
+}
+.pagina-istoric .eticheta.tip-eliberare {
+    background: rgba(250, 204, 21, 0.16);
+    color: #fde047;
+}
+.pagina-istoric .eticheta.tip-corectie {
+    background: rgba(255, 138, 31, 0.18);
+    color: #fdba74;
+}
+.pagina-istoric .eticheta.tip-eliminare {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+}
+
+/* Paginare identica cu Istoric echipamente */
+.pagina-istoric .paginare {
     display: flex;
     justify-content: center;
-    gap: 10px;
-    flex: 0 0 auto;
+    align-items: center;
+    gap: 18px;
+    margin: 18px 0 4px;
 }
-.ecran-intreg .paginare .btn-mare {
-    min-width: 140px;
+.pagina-istoric .paginare .btn {
+    min-height: 44px;
+    padding: 0 22px;
+    font-weight: 700;
+}
+.pagina-istoric .paginare .btn:disabled {
+    opacity: 0.4;
+    cursor: default;
 }
 
-/* Ecran mic: fiecare miscare devine un card */
-@media (max-width: 860px) {
-    .ecran-intreg .filtre-istoric {
-        grid-template-columns: 1fr 1fr;
+/* Responsive (acelasi comportament ca Istoric echipamente) */
+@media (max-width: 1020px) {
+    .pagina-istoric .filtre-istoric {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .ecran-intreg .tabel,
-    .ecran-intreg .tabel tbody,
-    .ecran-intreg .tabel tr,
-    .ecran-intreg .tabel td {
+    .pagina-istoric .filtre-istoric .camp-actiune {
+        grid-column: 1 / -1;
+    }
+    .pagina-istoric .filtre-istoric .camp-actiune span {
+        display: none;
+    }
+}
+@media (max-width: 900px) {
+    .pagina-istoric .tabel-istoric,
+    .pagina-istoric .tabel-istoric tbody,
+    .pagina-istoric .tabel-istoric tr,
+    .pagina-istoric .tabel-istoric td {
         display: block;
         width: 100%;
     }
-    .ecran-intreg .tabel thead {
+    .pagina-istoric .tabel-istoric thead {
         display: none;
     }
-    .ecran-intreg .tabel tr {
-        padding: 8px 12px;
-        border-bottom: 3px solid #111;
+    .pagina-istoric .tabel-istoric tr {
+        padding: 10px 12px;
+        border-bottom: 3px solid rgba(0, 0, 0, 0.4);
     }
-    .ecran-intreg .tabel td {
+    .pagina-istoric .tabel-istoric td {
         display: flex;
         justify-content: space-between;
         gap: 12px;
         padding: 5px 0;
         border: 0;
         text-align: right;
+        box-shadow: none !important;
     }
-    .ecran-intreg .tabel td::before {
+    .pagina-istoric .tabel-istoric td::before {
         content: attr(data-label);
-        color: #9a9aa0;
+        opacity: 0.65;
         font-size: 0.8rem;
         font-weight: 600;
         text-align: left;
         flex: 0 0 auto;
     }
 }
-@media (max-width: 520px) {
-    .ecran-intreg .bara-istoric {
-        flex-wrap: wrap;
-        padding: 10px 12px;
-    }
-    .ecran-intreg .cautare-istoric {
-        flex: 1 1 100%;
-        margin-left: 0;
-    }
-    .ecran-intreg .btn-raport {
-        margin-left: 0;
-        order: -1;
-        flex: 1 1 100%;
-    }
-    .ecran-intreg .btn-inapoi,
-    .ecran-intreg .btn-filtre {
-        flex: 1 1 0;
-    }
-    .ecran-intreg .filtre-istoric {
+@media (max-width: 560px) {
+    .pagina-istoric .filtre-istoric {
         grid-template-columns: 1fr;
     }
-    .ecran-intreg .corp-istoric-ecran {
-        padding: 12px;
+    .pagina-istoric .paginare {
+        flex-wrap: wrap;
+        gap: 10px;
     }
 }
