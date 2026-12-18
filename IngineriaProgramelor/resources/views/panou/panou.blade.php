@@ -47,21 +47,9 @@
       </div>
     </header>
 
-    <main class="content">
-      <section class="card" aria-labelledby="modules-title">
-        <h1 id="modules-title">Modulele tale</h1>
-
-        <p class="section-note">
-          Ce poți face în aplicație, potrivit rolului și departamentului tău.
-        </p>
-
+    <main class="content centered">
+      <section class="card panou" aria-labelledby="modules-title">
         <ul class="modules" id="modules"></ul>
-
-        <p class="empty" id="no-modules" hidden>
-          Rolul tău nu are încă module în aplicație.
-        </p>
-
-        <p class="feedback" role="status" aria-live="polite" hidden></p>
       </section>
 
       <noscript>

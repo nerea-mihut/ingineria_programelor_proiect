@@ -5,6 +5,7 @@
   justify-content: space-between;
   gap: 16px;
 }
+
 .page-head .subtitle {
   margin-bottom: 0;
 }
@@ -18,11 +19,11 @@
   padding: 0;
   list-style: none;
 }
+
 .row {
   display: grid;
   grid-template-columns:
-    minmax(0, 1.2fr) minmax(215px, 1.1fr) minmax(140px, 0.9fr)
-    auto;
+    minmax(0, 1.2fr) minmax(215px, 1.1fr) minmax(140px, 0.9fr) auto;
   align-items: end;
   gap: 14px;
   padding: 14px 16px;
@@ -30,23 +31,27 @@
   border-radius: 14px;
   background: var(--input);
 }
+
 /* În lista de conturi butoanele ocupă mereu același loc, ca rândurile să fie aliniate. */
 #accounts .row {
   grid-template-columns:
-    minmax(0, 1.2fr) minmax(215px, 1.1fr) minmax(140px, 0.9fr)
-    356px;
+    minmax(0, 1.2fr) minmax(215px, 1.1fr) minmax(140px, 0.9fr) 356px;
 }
+
 .row.simple {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
+
 .row.inactive .person strong {
   color: var(--muted);
 }
+
 .person {
   align-self: center;
   min-width: 0;
 }
+
 .person strong {
   display: flex;
   flex-wrap: wrap;
@@ -56,6 +61,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+
 .person span {
   display: block;
   margin-top: 2px;
@@ -64,10 +70,12 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
 .person strong .badge {
   display: inline-block;
   margin: 0;
 }
+
 .choice {
   display: flex;
   flex-direction: column;
@@ -181,6 +189,7 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
 .row-actions:empty {
   display: none;
 }
@@ -193,15 +202,18 @@
   border-radius: 14px;
   background: #ff951f0d;
 }
+
 .link-title {
   margin: 0 0 10px;
   font-size: 14px;
   font-weight: 650;
 }
+
 .link-line {
   display: flex;
   gap: 8px;
 }
+
 .link-line input {
   flex: 1;
   min-width: 0;
@@ -214,6 +226,7 @@
   font: inherit;
   font-size: 13px;
 }
+
 .link-note {
   margin: 10px 0 0;
   color: var(--muted);
@@ -240,30 +253,36 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
 .toast.error {
   border-color: #ff951f99;
   color: #ffd4a3;
 }
 
 @media (max-width: 1080px) {
+
   .row,
   #accounts .row,
   .accounts-filters,
   .created-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .row .person,
   .row .row-actions {
     grid-column: 1 / -1;
   }
+
   .row .row-actions {
     justify-content: flex-start;
   }
 }
+
 @media (max-width: 640px) {
   .page-head {
     flex-direction: column;
   }
+
   .row,
   .row.simple,
   #accounts .row,
