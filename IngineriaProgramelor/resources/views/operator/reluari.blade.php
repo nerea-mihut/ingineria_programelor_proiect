@@ -9,19 +9,14 @@
     <link rel="stylesheet" href="{{ asset('css/operator.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/inventar.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/meniu.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('css/reluari.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/reluari.css') }}?v=2">
     <script src="{{ asset('js/meniu.js') }}?v=1" defer></script>
 </head>
 
-@php
-    $eticheteStare = [
-        \App\Models\Interventie::STARE_IN_ASTEPTARE => 'În așteptare',
-        \App\Models\Interventie::STARE_IN_LUCRU => 'În lucru',
-        \App\Models\Interventie::STARE_FINALIZATA => 'Finalizată',
-    ];
-@endphp
+<body
+    data-date="{{ route('operator.reluare.date', [], false) }}"
+    data-login="{{ route('login', [], false) }}">
 
-<body>
     <header class="bara">
         <div class="marca">
             <span class="logo" aria-hidden="true">M</span>
@@ -43,6 +38,7 @@
                 <h1>Reluarea activității</h1>
                 <p>Sesizările tale active, cu starea intervenției și momentul în care poate fi reluată activitatea.</p>
             </div>
+            <span class="actualizare" id="actualizare" role="status"></span>
         </section>
 
         @if (session('success'))
@@ -63,119 +59,91 @@
 
             <select id="filter-stare" aria-label="Filtrează după starea intervenției">
                 <option value="all">Toate</option>
-                <option value="finalizata">Finalizate (Gata de reluare)</option>
+                <option value="finalizata" selected>Finalizate (Gata de reluare)</option>
+                <option value="nepreluata">Nepreluate</option>
                 <option value="in_lucru">În lucru</option>
                 <option value="in_asteptare">În așteptare</option>
             </select>
+
+            <span class="sumar" id="sumar" role="status"></span>
         </section>
 
-        <section class="tabel-cadru">
-            <table class="tabel tabel-reluari">
-                <thead>
-                    <tr>
-                        <th>Echipament</th>
-                        <th>Descriere problemă</th>
-                        <th>Raportată la</th>
-                        <th>Detalii intervenție</th>
-                        <th>Stare intervenție</th>
-                        <th class="actiuni">Acțiune</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($sesizari as $sesizare)
-                        <tr
-                            class="rand-sesizare"
-                            data-sesizare="{{ $sesizare->id_sesizare }}"
-                            data-echipament="{{ $sesizare->echipament->denumire ?? '' }}"
-                            data-descriere="{{ $sesizare->descriere_problema }}"
-                            data-stare="{{ $sesizare->stare_interventie }}">
-                            <td>
-                                <strong>{{ $sesizare->echipament->denumire ?? '—' }}</strong>
-                            </td>
-                            <td>{{ $sesizare->descriere_problema }}</td>
-                            <td class="nr">{{ $sesizare->raportata_la }}</td>
-                            <td>
-                                @if ($sesizare->constatari || $sesizare->lucrari)
-                                    <div class="detalii-interventie">
-                                        @if ($sesizare->constatari)
-                                            <span><strong>Constatări:</strong> {{ $sesizare->constatari }}</span>
-                                        @endif
-                                        @if ($sesizare->lucrari)
-                                            <span><strong>Lucrări:</strong> {{ $sesizare->lucrari }}</span>
-                                        @endif
-                                    </div>
-                                @else
-                                    —
-                                @endif
-                            </td>
-                            <td>
-                                <span class="stare-badge stare-{{ $sesizare->stare_interventie }}">
-                                    {{ $eticheteStare[$sesizare->stare_interventie] ?? $sesizare->stare_interventie }}
-                                </span>
-                            </td>
-                            <td class="actiuni">
-                                @if ($sesizare->poate_fi_reluata)
-                                    <button
-                                        type="button"
-                                        class="btn btn-primar btn-mic btn-toggle-reluare"
-                                        data-target="dropdown-{{ $sesizare->id_sesizare }}"
-                                        aria-expanded="{{ session('open_sesizare_id') == $sesizare->id_sesizare ? 'true' : 'false' }}">
-                                        Reia activitatea
-                                    </button>
-                                @else
-                                    —
-                                @endif
-                            </td>
-                        </tr>
+        <p class="msg" id="mesaj" role="alert" hidden></p>
 
-                        @if ($sesizare->poate_fi_reluata)
-                            <tr
-                                id="dropdown-{{ $sesizare->id_sesizare }}"
-                                class="reluare-dropdown-row {{ session('open_sesizare_id') == $sesizare->id_sesizare ? '' : 'is-hidden' }}"
-                                data-sesizare="{{ $sesizare->id_sesizare }}">
-                                <td colspan="6">
-                                    <form
-                                        method="POST"
-                                        action="{{ route('operator.reluare.reia', $sesizare->id_sesizare) }}"
-                                        class="reluare-inline-form">
-                                        @csrf
+        <section class="matrice matrice-reluari" id="matrice-reluari" aria-label="Sesizările tale active"></section>
 
-                                        <label for="reluata_la_{{ $sesizare->id_sesizare }}">Data și ora reluării activității</label>
-
-                                        <input
-                                            type="datetime-local"
-                                            id="reluata_la_{{ $sesizare->id_sesizare }}"
-                                            name="reluata_la"
-                                            value="{{ session('open_sesizare_id') == $sesizare->id_sesizare ? old('reluata_la') : '' }}"
-                                            required>
-
-                                        @if (session('open_sesizare_id') == $sesizare->id_sesizare && $errors->has('reluata_la'))
-                                            <p class="eroare-reluare">{{ $errors->first('reluata_la') }}</p>
-                                        @endif
-
-                                        <div class="reluare-actiuni">
-                                            <button type="submit" class="btn btn-primar btn-confirm-reluare">Confirmă reluarea</button>
-                                            <button
-                                                type="button"
-                                                class="btn btn-secundar btn-cancel-reluare"
-                                                data-target="dropdown-{{ $sesizare->id_sesizare }}">
-                                                Anulează
-                                            </button>
-                                        </div>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endif
-                    @empty
-                        <tr>
-                            <td colspan="6" class="gol">Nu aveți sesizări active care așteaptă reluarea activității.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </section>
+        <p class="gol" id="gol" hidden>Nu aveți sesizări active care așteaptă reluarea activității.</p>
+        <p class="gol" id="gol-filtru" hidden>Nicio sesizare pentru filtrul ales.</p>
     </main>
 
-    <script src="{{ asset('js/reluari.js') }}?v=1" defer></script>
+    <dialog
+        id="dlg-reluare"
+        class="dialog dlg-mare"
+        data-open-sesizare="{{ session('open_sesizare_id') }}"
+        data-old-reluata="{{ old('reluata_la') }}"
+        data-reluata-error="{{ $errors->first('reluata_la') ?: (session()->has('open_sesizare_id') ? (string) session('error') : '') }}">
+        <div class="dlg-interior">
+            <div class="dialog-cap">
+                <h2 id="dlg-titlu">Sesizare</h2>
+                <button type="button" class="inchide" data-inchide aria-label="Închide">×</button>
+            </div>
+
+            <div class="detalii-sesizare">
+                <div class="rand-detaliu">
+                    <span>Echipament</span>
+                    <strong id="dlg-echipament">—</strong>
+                </div>
+                <div class="rand-detaliu">
+                    <span>Problemă raportată</span>
+                    <strong id="dlg-problema">—</strong>
+                </div>
+                <div class="rand-detaliu">
+                    <span>Raportată la</span>
+                    <strong id="dlg-raportata">—</strong>
+                </div>
+                <div class="rand-detaliu">
+                    <span>Stare intervenție</span>
+                    <strong id="dlg-stare">—</strong>
+                </div>
+                <div class="rand-detaliu" id="dlg-rand-finalizata" hidden>
+                    <span>Finalizată la</span>
+                    <strong id="dlg-finalizata">—</strong>
+                </div>
+                <div class="rand-detaliu" id="dlg-rand-constatari" hidden>
+                    <span>Constatări</span>
+                    <strong id="dlg-constatari">—</strong>
+                </div>
+                <div class="rand-detaliu" id="dlg-rand-lucrari" hidden>
+                    <span>Lucrări efectuate</span>
+                    <strong id="dlg-lucrari">—</strong>
+                </div>
+            </div>
+
+            <form id="dlg-form-reluare" method="POST" hidden>
+                @csrf
+
+                <label for="dlg-reluata-la">Data și ora reluării activității</label>
+
+                <input
+                    type="datetime-local"
+                    id="dlg-reluata-la"
+                    name="reluata_la"
+                    required>
+
+                <p class="eroare-reluare" id="dlg-eroare" hidden></p>
+
+                <div class="reluare-actiuni">
+                    <button type="submit" class="btn btn-primar btn-mare btn-confirm-reluare">Confirmă reluarea</button>
+                    <button type="button" class="btn btn-secundar btn-mare" data-inchide>Anulează</button>
+                </div>
+            </form>
+
+            <p class="info-reluare" id="dlg-info-asteptare" hidden>
+                Activitatea nu poate fi reluată până când intervenția nu este finalizată.
+            </p>
+        </div>
+    </dialog>
+
+    <script src="{{ asset('js/reluari.js') }}?v=2" defer></script>
 </body>
 </html>

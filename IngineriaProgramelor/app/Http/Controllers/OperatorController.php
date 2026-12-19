@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Echipament;
 use App\Models\Interventie;
 use App\Models\Sesizare;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -73,45 +74,85 @@ class OperatorController extends Controller
     {
         $idOperator = auth()->id() ?? auth()->user()?->id_utilizator;
 
-        try {
-            $sesizari = Sesizare::with('echipament')
-                ->where('id_operator', $idOperator)
-                ->whereNull('reluata_la')
-                ->orderBy('raportata_la', 'asc')
-                ->get();
-        } catch (\TypeError) {
-            // Modelul Sesizare declară relația fără importul BelongsTo; atașăm echipamentele separat.
-            $sesizari = Sesizare::where('id_operator', $idOperator)
-                ->whereNull('reluata_la')
-                ->orderBy('raportata_la', 'asc')
-                ->get();
-
-            $echipamente = Echipament::whereIn('id_echipament', $sesizari->pluck('id_echipament')->unique())
-                ->get()
-                ->keyBy('id_echipament');
-
-            foreach ($sesizari as $sesizare) {
-                $sesizare->setRelation('echipament', $echipamente->get($sesizare->id_echipament));
-            }
+        if ($idOperator === null) {
+            abort(403);
         }
 
-        foreach ($sesizari as $sesizare) {
-            $stare = Interventie::getStareBySesizare($sesizare->id_sesizare);
+        $sesizari = $this->incarcaSesizariOperator($idOperator);
 
-            $sesizare->stare_interventie = $stare;
-            $sesizare->poate_fi_reluata = $stare === Interventie::STARE_FINALIZATA;
+        return view('operator.reluari', compact('sesizari'));
+    }
+
+    /**
+     * Returnează sesizările active ale operatorului pentru actualizarea în direct.
+     */
+    public function reluareActivitateDate(Request $request): JsonResponse
+    {
+        $idOperator = auth()->id() ?? auth()->user()?->id_utilizator;
+
+        if ($idOperator === null) {
+            return response()->json([
+                'succes' => false,
+                'mesaj' => 'Trebuie să te autentifici.',
+            ], 401);
+        }
+
+        $sesizari = $this->incarcaSesizariOperator($idOperator);
+
+        return response()
+            ->json([
+                'sesizari' => $sesizari->map(fn (Sesizare $sesizare) => [
+                    'id_sesizare' => (int) $sesizare->id_sesizare,
+                    'echipament' => $sesizare->echipament?->denumire ?? '—',
+                    'descriere_problema' => (string) $sesizare->descriere_problema,
+                    'raportata_la' => (string) $sesizare->raportata_la,
+                    'stare_interventie' => $sesizare->stare_interventie,
+                    'poate_fi_reluata' => (bool) $sesizare->poate_fi_reluata,
+                    'constatari' => $sesizare->constatari,
+                    'lucrari' => $sesizare->lucrari,
+                    'finalizata_la' => $sesizare->finalizata_la,
+                    'action_url' => $sesizare->poate_fi_reluata
+                        ? route('operator.reluare.reia', $sesizare->id_sesizare)
+                        : null,
+                ])->values(),
+            ])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Încarcă sesizările active ale unui operator și calculează starea fiecăreia.
+     */
+    private function incarcaSesizariOperator(int|string $idOperator)
+    {
+        $sesizari = Sesizare::where('id_operator', $idOperator)
+            ->whereNull('reluata_la')
+            ->orderBy('raportata_la', 'asc')
+            ->get();
+
+        $echipamente = Echipament::whereIn('id_echipament', $sesizari->pluck('id_echipament')->unique())
+            ->get()
+            ->keyBy('id_echipament');
+
+        foreach ($sesizari as $sesizare) {
+            $sesizare->setRelation('echipament', $echipamente->get($sesizare->id_echipament));
 
             $ultimaInterventie = DB::table('interventie')
                 ->where('id_sesizare', $sesizare->id_sesizare)
                 ->orderByDesc('id_interventie')
                 ->first();
 
+            $stare = $ultimaInterventie === null
+                ? 'nepreluata'
+                : $ultimaInterventie->stare;
+
+            $sesizare->stare_interventie = $stare;
+            $sesizare->poate_fi_reluata = $stare === Interventie::STARE_FINALIZATA;
             $sesizare->constatari = $ultimaInterventie->constatari ?? null;
             $sesizare->lucrari = $ultimaInterventie->lucrari ?? null;
             $sesizare->finalizata_la = $ultimaInterventie->finalizata_la ?? null;
         }
 
-        return view('operator.reluari', compact('sesizari'));
+        return $sesizari;
     }
 
     /**

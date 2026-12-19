@@ -132,5 +132,6 @@ Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
 
     // Reluarea activității după finalizarea intervenției
     Route::get('/reluare-activitate', [OperatorController::class, 'reluareActivitate'])->name('operator.reluare.index');
+    Route::get('/reluare-activitate-date', [OperatorController::class, 'reluareActivitateDate'])->name('operator.reluare.date');
     Route::post('/reluare-activitate/{idSesizare}/reia', [OperatorController::class, 'reiaActivitate'])->name('operator.reluare.reia');
 });
