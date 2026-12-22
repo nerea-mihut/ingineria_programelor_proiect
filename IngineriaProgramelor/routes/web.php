@@ -134,4 +134,8 @@ Route::middleware(['autentificat', 'rol:operator_cnc'])->group(function () {
     Route::get('/reluare-activitate', [OperatorController::class, 'reluareActivitate'])->name('operator.reluare.index');
     Route::get('/reluare-activitate-date', [OperatorController::class, 'reluareActivitateDate'])->name('operator.reluare.date');
     Route::post('/reluare-activitate/{idSesizare}/reia', [OperatorController::class, 'reiaActivitate'])->name('operator.reluare.reia');
+
+    // Istoricul sesizărilor operatorului autentificat
+    Route::get('/istoric', [OperatorController::class, 'istoric'])->name('operator.istoric.index');
+    Route::get('/istoric-date', [OperatorController::class, 'istoricDate'])->name('operator.istoric.date');
 });

@@ -222,4 +222,134 @@ class OperatorController extends Controller
                 ->with('success', 'Activitatea a fost reluată cu succes.');
         });
     }
+
+    /**
+     * Afișează istoricul sesizărilor operatorului autentificat.
+     */
+    public function istoric()
+    {
+        $idOperator = auth()->id() ?? auth()->user()?->id_utilizator;
+
+        if ($idOperator === null) {
+            abort(403);
+        }
+
+        return view('operator.istoric', [
+            'echipamente' => DB::table('echipament')
+                ->select('id_echipament', 'cod', 'denumire')
+                ->orderBy('cod')
+                ->get(),
+        ]);
+    }
+
+    /**
+     * Returnează istoricul sesizărilor operatorului autentificat, paginat și filtrat.
+     */
+    public function istoricDate(Request $request): JsonResponse
+    {
+        $idOperator = auth()->id() ?? auth()->user()?->id_utilizator;
+
+        if ($idOperator === null) {
+            return response()
+                ->json([
+                    'succes' => false,
+                    'mesaj' => 'Trebuie să te autentifici.',
+                ], 401)
+                ->header('Cache-Control', 'no-store');
+        }
+
+        $dataValida = function ($valoare) {
+            if (! is_string($valoare) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $valoare)) {
+                return null;
+            }
+
+            try {
+                $data = Carbon::createFromFormat('Y-m-d', $valoare);
+            } catch (\Throwable) {
+                return null;
+            }
+
+            return $data && $data->format('Y-m-d') === $valoare ? $valoare : null;
+        };
+
+        $deLa = $dataValida($request->query('de_la'));
+        $panaLa = $dataValida($request->query('pana_la'));
+
+        if ($deLa && $panaLa && $panaLa < $deLa) {
+            [$deLa, $panaLa] = [$panaLa, $deLa];
+        }
+
+        $idEchipament = (int) $request->query('id_echipament') ?: null;
+        $pagina = max(1, (int) $request->query('pagina', 1));
+        $pePagina = 50;
+
+        $ultimeleInterventii = DB::table('interventie')
+            ->select('id_sesizare', DB::raw('MAX(id_interventie) AS id_interventie'))
+            ->groupBy('id_sesizare');
+
+        $opriri = DB::table('oprire')
+            ->select('id_sesizare', DB::raw('MAX(reluata_la) AS reluata_la'))
+            ->groupBy('id_sesizare');
+
+        $baza = DB::table('sesizare as s')
+            ->join('echipament as e', 'e.id_echipament', '=', 's.id_echipament')
+            ->leftJoin('utilizator as op', 'op.id_utilizator', '=', 's.id_operator')
+            ->leftJoinSub($ultimeleInterventii, 'ui', 'ui.id_sesizare', '=', 's.id_sesizare')
+            ->leftJoin('interventie as i', 'i.id_interventie', '=', 'ui.id_interventie')
+            ->leftJoin('utilizator as mec', 'mec.id_utilizator', '=', 'i.id_mecanic')
+            ->leftJoinSub($opriri, 'o', 'o.id_sesizare', '=', 's.id_sesizare')
+            ->where('s.id_operator', $idOperator);
+
+        if ($idEchipament) {
+            $baza->where('s.id_echipament', $idEchipament);
+        }
+
+        if ($deLa) {
+            $baza->where('s.raportata_la', '>=', $deLa . ' 00:00:00');
+        }
+
+        if ($panaLa) {
+            $baza->where('s.raportata_la', '<', Carbon::parse($panaLa)->addDay()->format('Y-m-d 00:00:00'));
+        }
+
+        $total = (clone $baza)->count('s.id_sesizare');
+
+        $randuri = $baza
+            ->selectRaw(
+                "s.id_sesizare, s.descriere_problema, s.raportata_la,
+                 e.cod, e.denumire, e.hala,
+                 op.nume_complet AS operator, mec.nume_complet AS mecanic,
+                 COALESCE(s.reluata_la, o.reluata_la) AS reluata_la,
+                 COALESCE(i.stare, 'nepreluata') AS stadiu"
+            )
+            ->orderByDesc('s.raportata_la')
+            ->orderByDesc('s.id_sesizare')
+            ->offset(($pagina - 1) * $pePagina)
+            ->limit($pePagina)
+            ->get()
+            ->map(fn ($r) => [
+                'id_sesizare' => (int) $r->id_sesizare,
+                'echipament' => $r->denumire ?: ($r->cod ?: '—'),
+                'cod' => $r->cod,
+                'denumire' => $r->denumire,
+                'hala' => $r->hala,
+                'raportata_la' => $r->raportata_la,
+                'operator' => $r->operator,
+                'reluata_la' => $r->reluata_la,
+                'mecanic' => $r->mecanic,
+                'descriere_problema' => $r->descriere_problema,
+                'stadiu' => $r->stadiu,
+            ])
+            ->values();
+
+        return response()
+            ->json([
+                'succes' => true,
+                'total' => (int) $total,
+                'pagina' => $pagina,
+                'pe_pagina' => $pePagina,
+                'randuri' => $randuri,
+            ])
+            ->header('Cache-Control', 'no-store');
+    }
 }

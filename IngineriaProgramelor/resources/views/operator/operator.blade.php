@@ -37,6 +37,7 @@
         <nav class="legaturi-operator" aria-label="Navigare operator">
             <a href="{{ route('raportare-defectiune') }}" class="{{ request()->routeIs('raportare-defectiune') ? 'activ' : '' }}">Raportare defecțiune</a>
             <a href="{{ route('operator.reluare.index') }}" class="{{ request()->routeIs('operator.reluare.*') ? 'activ' : '' }}">Reluarea activității</a>
+            <a href="{{ route('operator.istoric.index') }}" class="{{ request()->routeIs('operator.istoric.*') ? 'activ' : '' }}">Istoric</a>
         </nav>
     </header>
 
